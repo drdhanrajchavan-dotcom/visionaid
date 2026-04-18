@@ -13,6 +13,45 @@ This repo is initialized from Meta's official `CameraAccess` sample app and keep
 - Swift package dependency pinned to `facebook/meta-wearables-dat-ios` version `0.6.0`.
 - App signing changed away from Meta's internal team/profile values.
 - Root `.gitignore` added for Xcode and local build artifacts.
+- Simulator development wired through `MWDATMockDevice` / MockDeviceKit.
+- XCUITest launch auto-pairs mock glasses with registration and permissions granted.
+
+## Local Verification
+
+This workspace has been checked with Xcode 26.4 command-line tools and the iOS 26.4.1 simulator runtime.
+
+Build:
+
+```bash
+xcodebuild build \
+  -project CameraAccess.xcodeproj \
+  -scheme CameraAccess \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1'
+```
+
+Unit tests:
+
+```bash
+xcodebuild test \
+  -project CameraAccess.xcodeproj \
+  -scheme CameraAccess \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1' \
+  -parallel-testing-enabled NO \
+  -only-testing:CameraAccessTests
+```
+
+UI tests:
+
+```bash
+xcodebuild test \
+  -project CameraAccess.xcodeproj \
+  -scheme CameraAccess \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1' \
+  -parallel-testing-enabled NO \
+  -only-testing:CameraAccessUITests
+```
+
+Run tests with normal simulator signing. Avoid `CODE_SIGNING_ALLOWED=NO` for test runs because DAT startup uses signing-related runtime services.
 
 ## Open The App
 
@@ -44,6 +83,21 @@ For release-channel testing later, replace the `MWDAT` values in `CameraAccess/I
 - `ClientToken`
 - `TeamID`
 - `AppLinkURLScheme`
+
+## Mock Device Testing
+
+For simulator development, the SDK-provided MockDeviceKit is the device stand-in. There is no separate simulator assistant app to install in this repo path; the mock device support comes from the `MWDATMockDevice` package target.
+
+The app has two mock-device paths:
+
+- Debug menu: run a Debug build and open the on-screen MockDeviceKit controls.
+- UI tests: launch with `--ui-testing`, which enables MockDeviceKit, marks the app registered/permitted, pairs Ray-Ban Meta mock glasses, sets a video feed, and sets a small captured-photo fixture.
+
+`CameraAccess/TestResources/plant_capture.jpg` is intentionally small. The original `plant.png` is fine as a visual fixture, but it is large enough to make MockDeviceKit photo transport unreliable in simulator tests.
+
+## Crash Note
+
+If the app crashes at `static Wearables.shared.getter`, check startup order. `Wearables.configure()` must finish before anything touches `Wearables.shared` or `MockDeviceKit.shared`; MockDeviceKit internally uses the shared Wearables instance.
 
 ## Useful Entry Points
 

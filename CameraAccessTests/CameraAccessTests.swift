@@ -19,11 +19,36 @@ class ViewModelIntegrationTests: XCTestCase {
   private var mockDevice: MockRaybanMeta?
   private var cameraKit: MockCameraKit?
 
+  private struct StreamSnapshot: CustomStringConvertible {
+    let streamingStatus: StreamingStatus
+    let isStreaming: Bool
+    let hasReceivedFirstFrame: Bool
+    let currentVideoFrame: UIImage?
+    let capturedPhoto: UIImage?
+    let showPhotoPreview: Bool
+    let showError: Bool
+    let errorMessage: String
+    let showPhotoCaptureError: Bool
+    let isCapturingPhoto: Bool
+    let hasActiveDevice: Bool
+    let isDeviceSessionReady: Bool
+
+    var description: String {
+      "status=\(streamingStatus), isStreaming=\(isStreaming), firstFrame=\(hasReceivedFirstFrame), "
+        + "hasFrame=\(currentVideoFrame != nil), hasPhoto=\(capturedPhoto != nil), "
+        + "showPhotoPreview=\(showPhotoPreview), showError=\(showError), error='\(errorMessage)', "
+        + "showPhotoCaptureError=\(showPhotoCaptureError), isCapturingPhoto=\(isCapturingPhoto), "
+        + "hasActiveDevice=\(hasActiveDevice), sessionReady=\(isDeviceSessionReady)"
+    }
+  }
+
   override func setUp() async throws {
     try await super.setUp()
     try? Wearables.configure()
 
-    MockDeviceKit.shared.enable()
+    MockDeviceKit.shared.enable(
+      config: MockDeviceKitConfig(initiallyRegistered: true, initialPermissionsGranted: true)
+    )
 
     // Pair mock device and set up camera kit
     let pairedMockDevice = MockDeviceKit.shared.pairRaybanMeta()
@@ -33,6 +58,7 @@ class ViewModelIntegrationTests: XCTestCase {
     // Power on and unfold the device to make it available
     pairedMockDevice.powerOn()
     pairedMockDevice.unfold()
+    pairedMockDevice.don()
 
     // Wait for device to be available in Wearables
     try await Task.sleep(nanoseconds: 1_000_000_000)
@@ -62,13 +88,14 @@ class ViewModelIntegrationTests: XCTestCase {
     // Setup camera feed
     camera.setCameraFeed(fileURL: videoURL)
 
-    let viewModel = StreamSessionViewModel(wearables: Wearables.shared)
+    let viewModel = await makeViewModel()
 
     // Initially not streaming
-    XCTAssertEqual(viewModel.streamingStatus, .stopped)
-    XCTAssertFalse(viewModel.isStreaming)
-    XCTAssertFalse(viewModel.hasReceivedFirstFrame)
-    XCTAssertNil(viewModel.currentVideoFrame)
+    var snapshot = await makeSnapshot(viewModel)
+    XCTAssertEqual(snapshot.streamingStatus, .stopped)
+    XCTAssertFalse(snapshot.isStreaming)
+    XCTAssertFalse(snapshot.hasReceivedFirstFrame)
+    XCTAssertNil(snapshot.currentVideoFrame)
 
     // Start streaming session
     await viewModel.handleStartStreaming()
@@ -77,10 +104,14 @@ class ViewModelIntegrationTests: XCTestCase {
     try await Task.sleep(nanoseconds: 10_000_000_000)
 
     // Verify streaming is active and receiving frames
-    XCTAssertTrue(viewModel.isStreaming)
-    XCTAssertTrue(viewModel.hasReceivedFirstFrame)
-    XCTAssertNotNil(viewModel.currentVideoFrame)
-    XCTAssertTrue([.streaming, .waiting].contains(viewModel.streamingStatus))
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.showError, "\(snapshot)")
+    XCTAssertTrue(snapshot.hasActiveDevice)
+    XCTAssertTrue(snapshot.isDeviceSessionReady)
+    XCTAssertTrue(snapshot.isStreaming, "\(snapshot)")
+    XCTAssertTrue(snapshot.hasReceivedFirstFrame, "\(snapshot)")
+    XCTAssertNotNil(snapshot.currentVideoFrame, "\(snapshot)")
+    XCTAssertTrue([.streaming, .waiting].contains(snapshot.streamingStatus), "\(snapshot)")
 
     // Stop streaming
     await viewModel.stopSession()
@@ -89,8 +120,9 @@ class ViewModelIntegrationTests: XCTestCase {
     try await Task.sleep(nanoseconds: 1_000_000_000)
 
     // Verify streaming stopped (allow for final states to be stopped or waiting)
-    XCTAssertFalse(viewModel.isStreaming)
-    XCTAssertTrue([.stopped, .waiting].contains(viewModel.streamingStatus))
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.isStreaming)
+    XCTAssertTrue([.stopped, .waiting].contains(snapshot.streamingStatus))
   }
 
   // MARK: - Photo Capture Flow Tests
@@ -102,7 +134,7 @@ class ViewModelIntegrationTests: XCTestCase {
     }
 
     guard let videoURL = Bundle.main.url(forResource: "plant", withExtension: "mp4"),
-      let imageURL = Bundle.main.url(forResource: "plant", withExtension: "png")
+      let imageURL = Bundle.main.url(forResource: "plant_capture", withExtension: "jpg")
     else {
       XCTFail("Test resources not found")
       return
@@ -112,13 +144,14 @@ class ViewModelIntegrationTests: XCTestCase {
     camera.setCameraFeed(fileURL: videoURL)
     camera.setCapturedImage(fileURL: imageURL)
 
-    let viewModel = StreamSessionViewModel(wearables: Wearables.shared)
+    let viewModel = await makeViewModel()
 
     // Initially not streaming
-    XCTAssertEqual(viewModel.streamingStatus, .stopped)
-    XCTAssertFalse(viewModel.isStreaming)
-    XCTAssertFalse(viewModel.hasReceivedFirstFrame)
-    XCTAssertNil(viewModel.currentVideoFrame)
+    var snapshot = await makeSnapshot(viewModel)
+    XCTAssertEqual(snapshot.streamingStatus, .stopped)
+    XCTAssertFalse(snapshot.isStreaming)
+    XCTAssertFalse(snapshot.hasReceivedFirstFrame)
+    XCTAssertNil(snapshot.currentVideoFrame)
 
     // Start streaming session
     await viewModel.handleStartStreaming()
@@ -127,29 +160,66 @@ class ViewModelIntegrationTests: XCTestCase {
     try await Task.sleep(nanoseconds: 10_000_000_000)
 
     // Verify streaming is active and receiving frames
-    XCTAssertTrue(viewModel.isStreaming)
-    XCTAssertTrue(viewModel.hasReceivedFirstFrame)
-    XCTAssertNotNil(viewModel.currentVideoFrame)
-    XCTAssertTrue([.streaming, .waiting].contains(viewModel.streamingStatus))
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.showError, "\(snapshot)")
+    XCTAssertTrue(snapshot.hasActiveDevice)
+    XCTAssertTrue(snapshot.isDeviceSessionReady)
+    XCTAssertTrue(snapshot.isStreaming, "\(snapshot)")
+    XCTAssertTrue(snapshot.hasReceivedFirstFrame, "\(snapshot)")
+    XCTAssertNotNil(snapshot.currentVideoFrame, "\(snapshot)")
+    XCTAssertTrue([.streaming, .waiting].contains(snapshot.streamingStatus), "\(snapshot)")
 
     // Capture photo while streaming
-    viewModel.capturePhoto()
+    await MainActor.run {
+      viewModel.capturePhoto()
+    }
     try await Task.sleep(nanoseconds: 10_000_000_000)
 
     // Verify photo captured while maintaining stream (allow for some timing flexibility)
-    XCTAssertTrue(viewModel.capturedPhoto != nil)
-    XCTAssertTrue(viewModel.showPhotoPreview)
-    XCTAssertTrue(viewModel.isStreaming)
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.showError, "\(snapshot)")
+    XCTAssertTrue(snapshot.capturedPhoto != nil, "\(snapshot)")
+    XCTAssertTrue(snapshot.showPhotoPreview, "\(snapshot)")
+    XCTAssertTrue(snapshot.isStreaming, "\(snapshot)")
 
     // Dismiss photo and stop streaming
-    viewModel.dismissPhotoPreview()
-    XCTAssertFalse(viewModel.showPhotoPreview)
-    XCTAssertNil(viewModel.capturedPhoto)
+    await MainActor.run {
+      viewModel.dismissPhotoPreview()
+    }
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.showPhotoPreview)
+    XCTAssertNil(snapshot.capturedPhoto)
 
     await viewModel.stopSession()
     try await Task.sleep(nanoseconds: 1_000_000_000)
 
-    XCTAssertFalse(viewModel.isStreaming)
-    XCTAssertTrue([.stopped, .waiting].contains(viewModel.streamingStatus))
+    snapshot = await makeSnapshot(viewModel)
+    XCTAssertFalse(snapshot.isStreaming)
+    XCTAssertTrue([.stopped, .waiting].contains(snapshot.streamingStatus))
+  }
+
+  private func makeViewModel() async -> StreamSessionViewModel {
+    await MainActor.run {
+      StreamSessionViewModel(wearables: Wearables.shared)
+    }
+  }
+
+  private func makeSnapshot(_ viewModel: StreamSessionViewModel) async -> StreamSnapshot {
+    await MainActor.run {
+      StreamSnapshot(
+        streamingStatus: viewModel.streamingStatus,
+        isStreaming: viewModel.isStreaming,
+        hasReceivedFirstFrame: viewModel.hasReceivedFirstFrame,
+        currentVideoFrame: viewModel.currentVideoFrame,
+        capturedPhoto: viewModel.capturedPhoto,
+        showPhotoPreview: viewModel.showPhotoPreview,
+        showError: viewModel.showError,
+        errorMessage: viewModel.errorMessage,
+        showPhotoCaptureError: viewModel.showPhotoCaptureError,
+        isCapturingPhoto: viewModel.isCapturingPhoto,
+        hasActiveDevice: viewModel.hasActiveDevice,
+        isDeviceSessionReady: viewModel.isDeviceSessionReady
+      )
+    }
   }
 }

@@ -27,7 +27,7 @@ import MWDATMockDevice
 struct CameraAccessApp: App {
   #if DEBUG
   // Debug menu for simulating device connections during development
-  @StateObject private var debugMenuViewModel = DebugMenuViewModel(mockDeviceKit: MockDeviceKit.shared)
+  @StateObject private var debugMenuViewModel: DebugMenuViewModel
   #endif
   private let wearables: WearablesInterface
   @StateObject private var wearablesViewModel: WearablesViewModel
@@ -36,20 +36,27 @@ struct CameraAccessApp: App {
     do {
       try Wearables.configure()
     } catch {
-      #if DEBUG
-      NSLog("[CameraAccess] Failed to configure Wearables SDK: \(error)")
-      #endif
+      fatalError("Failed to configure Wearables SDK: \(error)")
     }
 
     #if DEBUG
+    let mockDeviceKit = MockDeviceKit.shared
+    self._debugMenuViewModel = StateObject(
+      wrappedValue: DebugMenuViewModel(mockDeviceKit: mockDeviceKit)
+    )
+
     // Auto-configure MockDeviceKit when launched by XCUITests
     if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
-      MockDeviceKit.shared.enable()
-      let device = MockDeviceKit.shared.pairRaybanMeta()
+      if !mockDeviceKit.isEnabled {
+        mockDeviceKit.enable(
+          config: MockDeviceKitConfig(initiallyRegistered: true, initialPermissionsGranted: true)
+        )
+      }
+      let device = mockDeviceKit.pairRaybanMeta()
 
       let cameraKit = device.services.camera
       guard let videoURL = Bundle.main.url(forResource: "plant", withExtension: "mp4"),
-        let imageURL = Bundle.main.url(forResource: "plant", withExtension: "png")
+        let imageURL = Bundle.main.url(forResource: "plant_capture", withExtension: "jpg")
       else {
         fatalError("Test resources not found - are you running a Release build?")
       }
@@ -57,6 +64,7 @@ struct CameraAccessApp: App {
       cameraKit.setCapturedImage(fileURL: imageURL)
 
       device.powerOn()
+      device.unfold()
       device.don()
 
     }

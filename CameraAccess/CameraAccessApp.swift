@@ -122,6 +122,10 @@ struct CameraAccessApp: App {
       ?? mockDeviceKit.pairRaybanMeta()
     let cameraKit = device.services.camera
 
+    if let videoURL = Bundle.main.url(forResource: "plant", withExtension: "mp4") {
+      cameraKit.setCameraFeed(fileURL: videoURL)
+    }
+
     if let imageURL = Bundle.main.url(forResource: "plant_capture", withExtension: "jpg") {
       cameraKit.setCapturedImage(fileURL: imageURL)
     }

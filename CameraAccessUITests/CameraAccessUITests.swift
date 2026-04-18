@@ -19,10 +19,10 @@ final class CameraAccessUITests: XCTestCase {
 
   // MARK: - Helpers
 
-  /// Waits for the "Start streaming" button to exist and be enabled (mock device active).
-  private func waitForStartStreamingEnabled(timeout: TimeInterval = 15) -> XCUIElement {
-    let startButton = app.buttons["Start streaming"]
-    XCTAssertTrue(startButton.waitForExistence(timeout: timeout), "Start streaming button should appear")
+  /// Waits for the "Start awareness" button to exist and be enabled (mock device active).
+  private func waitForStartAwarenessEnabled(timeout: TimeInterval = 15) -> XCUIElement {
+    let startButton = app.buttons["Start awareness"]
+    XCTAssertTrue(startButton.waitForExistence(timeout: timeout), "Start awareness button should appear")
 
     let enabledPredicate = NSPredicate(format: "isEnabled == true")
     expectation(for: enabledPredicate, evaluatedWith: startButton)
@@ -33,11 +33,11 @@ final class CameraAccessUITests: XCTestCase {
 
   /// Starts streaming and waits for the StreamView to appear.
   private func startStreaming(timeout: TimeInterval = 15) {
-    let startButton = waitForStartStreamingEnabled(timeout: timeout)
+    let startButton = waitForStartAwarenessEnabled(timeout: timeout)
     startButton.tap()
 
-    let stopButton = app.buttons["Stop streaming"]
-    XCTAssertTrue(stopButton.waitForExistence(timeout: timeout), "Stop streaming button should appear after starting")
+    let stopButton = app.buttons["Stop awareness"]
+    XCTAssertTrue(stopButton.waitForExistence(timeout: timeout), "Stop awareness button should appear after starting")
   }
 
   // MARK: - Tests
@@ -49,11 +49,11 @@ final class CameraAccessUITests: XCTestCase {
     app.launch()
 
     // Mock device auto-paired → should skip HomeScreenView and show NonStreamView
-    let title = app.staticTexts["Stream Your Glasses Camera"]
-    XCTAssertTrue(title.waitForExistence(timeout: 10), "NonStreamView title should be visible")
+    let title = app.staticTexts["Social Awareness"]
+    XCTAssertTrue(title.waitForExistence(timeout: 10), "Social Awareness title should be visible")
 
-    let startButton = app.buttons["Start streaming"]
-    XCTAssertTrue(startButton.exists, "Start streaming button should be present")
+    let startButton = app.buttons["Start awareness"]
+    XCTAssertTrue(startButton.exists, "Start awareness button should be present")
   }
 
   /// Verifies the complete start → stop streaming flow.
@@ -65,13 +65,13 @@ final class CameraAccessUITests: XCTestCase {
     startStreaming()
 
     // Stop streaming
-    let stopButton = app.buttons["Stop streaming"]
+    let stopButton = app.buttons["Stop awareness"]
     stopButton.tap()
 
     // Should return to NonStreamView
-    let startButton = app.buttons["Start streaming"]
+    let startButton = app.buttons["Start awareness"]
     XCTAssertTrue(startButton.waitForExistence(timeout: 10), "Should return to NonStreamView after stopping")
-    XCTAssertTrue(app.staticTexts["Stream Your Glasses Camera"].exists, "NonStreamView title should reappear")
+    XCTAssertTrue(app.staticTexts["Social Awareness"].exists, "Social Awareness title should reappear")
   }
 
   /// Verifies photo capture shows a preview and can be dismissed while continuing to stream.
@@ -95,14 +95,14 @@ final class CameraAccessUITests: XCTestCase {
     closeButton.tap()
 
     // Should still be streaming after dismissing preview
-    let stopButton = app.buttons["Stop streaming"]
+    let stopButton = app.buttons["Stop awareness"]
     XCTAssertTrue(stopButton.waitForExistence(timeout: 10), "Should still be streaming after dismissing photo preview")
 
     // Stop streaming
     stopButton.tap()
 
     // Should return to NonStreamView
-    let startButton = app.buttons["Start streaming"]
+    let startButton = app.buttons["Start awareness"]
     XCTAssertTrue(startButton.waitForExistence(timeout: 10), "Should return to NonStreamView after stopping")
   }
 }

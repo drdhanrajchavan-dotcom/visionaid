@@ -15,6 +15,7 @@
 // of DAT SDK integration including device registration, permissions, and media streaming.
 //
 
+import AVFoundation
 import Foundation
 import MWDATCore
 import SwiftUI
@@ -45,8 +46,12 @@ struct CameraAccessApp: App {
       wrappedValue: DebugMenuViewModel(mockDeviceKit: mockDeviceKit)
     )
 
+    let processInfo = ProcessInfo.processInfo
+    let isUITesting = processInfo.arguments.contains("--ui-testing")
+    let isUnitTesting = processInfo.environment["XCTestConfigurationFilePath"] != nil
+
     // Auto-configure MockDeviceKit when launched by XCUITests
-    if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+    if isUITesting {
       if !mockDeviceKit.isEnabled {
         mockDeviceKit.enable(
           config: MockDeviceKitConfig(initiallyRegistered: true, initialPermissionsGranted: true)
@@ -66,7 +71,10 @@ struct CameraAccessApp: App {
       device.powerOn()
       device.unfold()
       device.don()
-
+    } else if !isUnitTesting {
+      #if targetEnvironment(simulator)
+      Self.configureLiveSimulatorMockDevice(mockDeviceKit)
+      #endif
     }
     #endif
 
@@ -101,4 +109,32 @@ struct CameraAccessApp: App {
       RegistrationView(viewModel: wearablesViewModel)
     }
   }
+
+  #if DEBUG && targetEnvironment(simulator)
+  private static func configureLiveSimulatorMockDevice(_ mockDeviceKit: any MockDeviceKitInterface) {
+    if !mockDeviceKit.isEnabled {
+      mockDeviceKit.enable(
+        config: MockDeviceKitConfig(initiallyRegistered: true, initialPermissionsGranted: true)
+      )
+    }
+
+    let device = (mockDeviceKit.pairedDevices.first as? MockRaybanMeta)
+      ?? mockDeviceKit.pairRaybanMeta()
+    let cameraKit = device.services.camera
+
+    if let imageURL = Bundle.main.url(forResource: "plant_capture", withExtension: "jpg") {
+      cameraKit.setCapturedImage(fileURL: imageURL)
+    }
+
+    device.powerOn()
+    device.unfold()
+    device.don()
+
+    Task {
+      let granted = await AVCaptureDevice.requestAccess(for: .video)
+      guard granted else { return }
+      await cameraKit.setCameraFeed(cameraFacing: .front)
+    }
+  }
+  #endif
 }

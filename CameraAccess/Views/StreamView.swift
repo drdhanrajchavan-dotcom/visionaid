@@ -20,6 +20,7 @@ import SwiftUI
 struct StreamView: View {
   @ObservedObject var viewModel: StreamSessionViewModel
   @ObservedObject var wearablesVM: WearablesViewModel
+  @StateObject private var socialAwarenessViewModel = SocialAwarenessViewModel()
 
   var body: some View {
     ZStack {
@@ -44,6 +45,10 @@ struct StreamView: View {
       }
 
       // Bottom controls layer
+      VStack {
+        SocialAwarenessOverlayView(viewModel: socialAwarenessViewModel)
+        Spacer()
+      }
 
       VStack {
         Spacer()
@@ -52,11 +57,18 @@ struct StreamView: View {
       .padding(.all, 24)
     }
     .onDisappear {
+      socialAwarenessViewModel.stop()
       Task {
         if viewModel.streamingStatus != .stopped {
           await viewModel.stopSession()
         }
       }
+    }
+    .onAppear {
+      socialAwarenessViewModel.start(
+        frameProvider: { viewModel.currentVideoFrame },
+        highResolutionCapture: { await viewModel.capturePhotoForAnalysis() }
+      )
     }
     // Show captured photos from DAT SDK in a preview sheet
     .sheet(isPresented: $viewModel.showPhotoPreview) {
@@ -79,7 +91,7 @@ struct ControlsView: View {
     // Controls row
     HStack(spacing: 8) {
       CustomButton(
-        title: "Stop streaming",
+        title: "Stop awareness",
         style: .destructive,
         isDisabled: false
       ) {

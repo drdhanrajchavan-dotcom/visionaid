@@ -49,6 +49,9 @@ final class StreamSessionViewModel: ObservableObject {
   private var videoFrameListenerToken: AnyListenerToken?
   private var errorListenerToken: AnyListenerToken?
   private var photoDataListenerToken: AnyListenerToken?
+  private var analysisPhotoContinuation: CheckedContinuation<UIImage?, Never>?
+  private var suppressNextPhotoPreview = false
+  private var discardNextPhotoData = false
 
   // MARK: - Init
 
@@ -104,6 +107,31 @@ final class StreamSessionViewModel: ObservableObject {
     if !success {
       isCapturingPhoto = false
       showPhotoCaptureError = true
+    }
+  }
+
+  func capturePhotoForAnalysis() async -> UIImage? {
+    guard !isCapturingPhoto, streamingStatus == .streaming else {
+      return currentVideoFrame
+    }
+
+    return await withCheckedContinuation { continuation in
+      analysisPhotoContinuation = continuation
+      suppressNextPhotoPreview = true
+      isCapturingPhoto = true
+
+      let success = streamSession?.capturePhoto(format: .jpeg) ?? false
+      if !success {
+        completeAnalysisPhoto(currentVideoFrame)
+        return
+      }
+
+      Task { @MainActor [weak self] in
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        guard let self, self.analysisPhotoContinuation != nil else { return }
+        self.discardNextPhotoData = true
+        self.completeAnalysisPhoto(self.currentVideoFrame)
+      }
     }
   }
 
@@ -195,10 +223,27 @@ final class StreamSessionViewModel: ObservableObject {
 
   private func handlePhotoData(_ data: PhotoData) {
     isCapturingPhoto = false
-    if let image = UIImage(data: data.data) {
+    let image = UIImage(data: data.data)
+    if suppressNextPhotoPreview {
+      completeAnalysisPhoto(image)
+      return
+    }
+    if discardNextPhotoData {
+      discardNextPhotoData = false
+      return
+    }
+    if let image {
       capturedPhoto = image
       showPhotoPreview = true
     }
+  }
+
+  private func completeAnalysisPhoto(_ image: UIImage?) {
+    let continuation = analysisPhotoContinuation
+    analysisPhotoContinuation = nil
+    suppressNextPhotoPreview = false
+    isCapturingPhoto = false
+    continuation?.resume(returning: image)
   }
 
   private func showError(_ message: String) {

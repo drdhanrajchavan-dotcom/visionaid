@@ -100,11 +100,10 @@ class ViewModelIntegrationTests: XCTestCase {
     // Start streaming session
     await viewModel.handleStartStreaming()
 
-    // Wait for streaming to establish
-    try await Task.sleep(nanoseconds: 10_000_000_000)
-
     // Verify streaming is active and receiving frames
-    snapshot = await makeSnapshot(viewModel)
+    snapshot = try await waitForSnapshot(viewModel, timeout: 15) {
+      $0.hasReceivedFirstFrame || $0.showError
+    }
     XCTAssertFalse(snapshot.showError, "\(snapshot)")
     XCTAssertTrue(snapshot.hasActiveDevice)
     XCTAssertTrue(snapshot.isDeviceSessionReady)
@@ -156,11 +155,10 @@ class ViewModelIntegrationTests: XCTestCase {
     // Start streaming session
     await viewModel.handleStartStreaming()
 
-    // Wait for streaming to establish
-    try await Task.sleep(nanoseconds: 10_000_000_000)
-
     // Verify streaming is active and receiving frames
-    snapshot = await makeSnapshot(viewModel)
+    snapshot = try await waitForSnapshot(viewModel, timeout: 15) {
+      $0.hasReceivedFirstFrame || $0.showError
+    }
     XCTAssertFalse(snapshot.showError, "\(snapshot)")
     XCTAssertTrue(snapshot.hasActiveDevice)
     XCTAssertTrue(snapshot.isDeviceSessionReady)
@@ -173,11 +171,13 @@ class ViewModelIntegrationTests: XCTestCase {
     await MainActor.run {
       viewModel.capturePhoto()
     }
-    try await Task.sleep(nanoseconds: 10_000_000_000)
 
     // Verify photo captured while maintaining stream (allow for some timing flexibility)
-    snapshot = await makeSnapshot(viewModel)
+    snapshot = try await waitForSnapshot(viewModel, timeout: 20) {
+      $0.capturedPhoto != nil || $0.showPhotoCaptureError || $0.showError
+    }
     XCTAssertFalse(snapshot.showError, "\(snapshot)")
+    XCTAssertFalse(snapshot.showPhotoCaptureError, "\(snapshot)")
     XCTAssertTrue(snapshot.capturedPhoto != nil, "\(snapshot)")
     XCTAssertTrue(snapshot.showPhotoPreview, "\(snapshot)")
     XCTAssertTrue(snapshot.isStreaming, "\(snapshot)")
@@ -221,5 +221,24 @@ class ViewModelIntegrationTests: XCTestCase {
         isDeviceSessionReady: viewModel.isDeviceSessionReady
       )
     }
+  }
+
+  private func waitForSnapshot(
+    _ viewModel: StreamSessionViewModel,
+    timeout: TimeInterval,
+    until predicate: (StreamSnapshot) -> Bool
+  ) async throws -> StreamSnapshot {
+    let deadline = Date().addingTimeInterval(timeout)
+    var snapshot = await makeSnapshot(viewModel)
+
+    while Date() < deadline {
+      if predicate(snapshot) {
+        return snapshot
+      }
+      try await Task.sleep(nanoseconds: 300_000_000)
+      snapshot = await makeSnapshot(viewModel)
+    }
+
+    return snapshot
   }
 }

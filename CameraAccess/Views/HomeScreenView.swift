@@ -34,18 +34,18 @@ struct HomeScreenView: View {
         VStack(spacing: 12) {
           HomeTipItemView(
             resource: .smartGlassesIcon,
-            title: "Video Capture",
-            text: "Record videos directly from your glasses, from your point of view."
+            title: "Spatial Context",
+            text: "Hear concise notes about layout, obstacles, signs, and nearby activity."
           )
           HomeTipItemView(
             resource: .soundIcon,
-            title: "Open-Ear Audio",
-            text: "Hear notifications while keeping your ears open to the world around you."
+            title: "Quiet Voice",
+            text: "Safety interrupts immediately. Social context waits for natural pauses."
           )
           HomeTipItemView(
             resource: .walkingIcon,
-            title: "Enjoy On-the-Go",
-            text: "Stay hands-free while you move through your day. Move freely, stay connected."
+            title: "Trusted Contacts",
+            text: "Add contacts only after consent, then use recognition to support names and orientation."
           )
         }
 

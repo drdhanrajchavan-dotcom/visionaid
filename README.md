@@ -2,7 +2,7 @@
 
 Starter repo for building an iOS app with the Meta Wearables Device Access Toolkit (DAT).
 
-This repo is initialized from Meta's official `CameraAccess` sample app and keeps the sample target name for now so the Xcode project stays close to the upstream reference. It already includes registration, camera permission flow, `DeviceSession` management, camera streaming, photo capture, and MockDeviceKit debug support.
+This repo is initialized from Meta's official `CameraAccess` sample app and keeps the sample target name for now so the Xcode project stays close to the upstream reference. It now prototypes a social-awareness accessibility layer on top of DAT camera streaming, photo capture, MockDeviceKit debug support, voice questions, low-volume spoken output, and consented trusted contacts.
 
 ## What Is Set Up
 
@@ -15,6 +15,30 @@ This repo is initialized from Meta's official `CameraAccess` sample app and keep
 - Root `.gitignore` added for Xcode and local build artifacts.
 - Simulator development wired through `MWDATMockDevice` / MockDeviceKit.
 - XCUITest launch auto-pairs mock glasses with registration and permissions granted.
+
+## Prototype App
+
+The app is now shaped around social awareness for visually impaired users:
+
+- Low-rate scene-understanding loop that samples the live stream every 5 seconds.
+- Safety/social/answer priority model.
+- Safety and direct answers speak immediately; social context waits for quiet moments detected from the mic.
+- Voice questions through Speech recognition, with higher-resolution DAT photo capture for query context.
+- Low-volume text-to-speech output through the active audio route.
+- Trusted contacts sheet for consent-based photo registration.
+- Dignity-first scene prompt in `SocialAwarenessPrompt.system`.
+
+The current `SceneUnderstandingClient` is a local demo provider. Replace `DemoSceneUnderstandingClient` with a backend client when you are ready to connect a multimodal model. Keep API keys on a server, not in the iOS app.
+
+## Laptop Mock Device Mapping
+
+In a Debug simulator run outside XCTest:
+
+- Laptop webcam -> MockDeviceKit glasses camera via `setCameraFeed(cameraFacing: .front)`.
+- Laptop mic -> voice questions and ambient pause detection through `AVAudioSession`.
+- Laptop speaker -> low-volume spoken awareness through `AVSpeechSynthesizer`.
+
+The DAT stream transport remains on the sample's stable low-resolution 24 FPS configuration because MockDeviceKit currently rejects the stream when photo capture is configured with a very low transport frame rate. The scene-understanding layer is still low-FPS: it samples frames every 5 seconds and only requests higher-resolution captures for queries.
 
 ## Local Verification
 
@@ -105,6 +129,9 @@ If the app crashes at `static Wearables.shared.getter`, check startup order. `We
 - Registration and device list: `CameraAccess/ViewModels/WearablesViewModel.swift`
 - Device session lifecycle: `CameraAccess/ViewModels/DeviceSessionManager.swift`
 - Streaming and photo capture: `CameraAccess/ViewModels/StreamSessionViewModel.swift`
+- Social awareness loop, voice query, TTS, and prompt: `CameraAccess/ViewModels/SocialAwarenessViewModel.swift`
+- Social awareness overlay: `CameraAccess/Views/SocialAwarenessOverlayView.swift`
+- Trusted contact registration: `CameraAccess/Views/TrustedContactsView.swift`
 - DAT config and iOS permissions: `CameraAccess/Info.plist`
 - Codex/agent guidance: `AGENTS.md`
 - Claude Code guidance: `.claude/skills/`

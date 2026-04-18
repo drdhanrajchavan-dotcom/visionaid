@@ -1,0 +1,18 @@
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.moved-aside
+
+# SwiftPM / binary SDK artifacts
+.build/
+.swiftpm/
+*.xcframework/
+
+# Local credentials / machine config
+*.xcconfig.local
+local.properties

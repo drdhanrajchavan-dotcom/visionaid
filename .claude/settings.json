@@ -1,0 +1,4 @@
+{
+  "permissions": {},
+  "projectContext": "This is a Meta Glasses iOS starter repo based on the official CameraAccess sample app for the Meta Wearables Device Access Toolkit (iOS) 0.6.0. It demonstrates registration, DeviceSession-based camera streaming, photo capture, and MockDeviceKit testing with Meta AI glasses. Prefer the current 0.6 sample flow: create/start a DeviceSession, then attach streaming with deviceSession.addStream(config:). See https://wearables.developer.meta.com/docs/develop/ and https://wearables.developer.meta.com/llms.txt?full=true for docs."
+}

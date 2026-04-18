@@ -191,6 +191,256 @@ final class DemoSceneUnderstandingClient: SceneUnderstandingClient {
 }
 
 @MainActor
+final class LMStudioSceneUnderstandingClient: SceneUnderstandingClient {
+  private let model: String
+  private let endpoint: URL
+  private let fallback: SceneUnderstandingClient
+  private let timeout: TimeInterval
+
+  init(
+    model: String = "gemma-4-e4b-it",
+    endpoint: URL = URL(string: "http://127.0.0.1:1234/v1/chat/completions")!,
+    fallback: SceneUnderstandingClient? = nil,
+    timeout: TimeInterval = 30
+  ) {
+    self.model = model
+    self.endpoint = endpoint
+    self.fallback = fallback ?? DemoSceneUnderstandingClient()
+    self.timeout = timeout
+  }
+
+  func analyze(_ input: SceneUnderstandingInput) async -> AwarenessMessage {
+    guard let image = input.highResolutionFrame ?? input.frame,
+      let imageData = image.sceneJPEGData()
+    else {
+      return await fallback.analyze(input)
+    }
+
+    do {
+      let requestBody = LMStudioChatRequest(
+        model: model,
+        messages: [
+          LMStudioMessage(
+            role: "system",
+            content: .text(input.prompt + "\nReturn only strict JSON: {\"priority\":\"safety|social|answer|system\",\"text\":\"...\"}.")
+          ),
+          LMStudioMessage(
+            role: "user",
+            content: .parts(makeUserParts(input: input, sceneImageData: imageData))
+          ),
+        ],
+        temperature: 0.2,
+        maxTokens: 140
+      )
+
+      var request = URLRequest(url: endpoint, timeoutInterval: timeout)
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try JSONEncoder().encode(requestBody)
+
+      let (data, response) = try await URLSession.shared.data(for: request)
+      guard let httpResponse = response as? HTTPURLResponse,
+        200..<300 ~= httpResponse.statusCode
+      else {
+        return await fallback.analyze(input)
+      }
+
+      let chatResponse = try JSONDecoder().decode(LMStudioChatResponse.self, from: data)
+      guard let content = chatResponse.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines),
+        !content.isEmpty
+      else {
+        return await fallback.analyze(input)
+      }
+
+      if let parsed = parseAwarenessMessage(content, question: input.question) {
+        return parsed
+      }
+
+      return AwarenessMessage(
+        priority: input.question == nil ? inferredPriority(for: content) : .answer,
+        text: content,
+        createdAt: Date()
+      )
+    } catch {
+      return await fallback.analyze(input)
+    }
+  }
+
+  private func makeUserParts(input: SceneUnderstandingInput, sceneImageData: Data) -> [LMStudioContentPart] {
+    let contactNames = input.trustedContacts.map(\.name)
+    let contactSummary = contactNames.isEmpty ? "No trusted contacts are registered." : "Trusted contacts with consent: \(contactNames.joined(separator: ", "))."
+    let task: String
+
+    if let question = input.question, !question.isEmpty {
+      task = """
+      Answer this user question using the scene image: \(question)
+      Prioritize spatial relationships, text/signage, obstacles, and concrete social timing.
+      \(contactSummary)
+      """
+    } else {
+      task = """
+      Analyze the scene image for a visually impaired person.
+      Return one concise, actionable observation. Use safety priority only for immediate hazards.
+      For social context, mention approach timing and layout without judging people.
+      \(contactSummary)
+      """
+    }
+
+    var parts: [LMStudioContentPart] = [
+      .text(task),
+      .image(data: sceneImageData, mimeType: "image/jpeg"),
+    ]
+
+    for contact in input.trustedContacts.prefix(3) {
+      guard let imageData = contact.imageData else { continue }
+      parts.append(.text("Consented trusted contact reference photo: \(contact.name). Use only if confidently matching the scene."))
+      parts.append(.image(data: imageData, mimeType: "image/jpeg"))
+    }
+
+    return parts
+  }
+
+  private func parseAwarenessMessage(_ content: String, question: String?) -> AwarenessMessage? {
+    let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+    let jsonText: String
+
+    if let start = trimmed.firstIndex(of: "{"), let end = trimmed.lastIndex(of: "}"), start <= end {
+      jsonText = String(trimmed[start...end])
+    } else {
+      jsonText = trimmed
+    }
+
+    guard let data = jsonText.data(using: .utf8),
+      let decoded = try? JSONDecoder().decode(LMStudioAwarenessResponse.self, from: data)
+    else {
+      return nil
+    }
+
+    let text = decoded.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else { return nil }
+
+    return AwarenessMessage(
+      priority: question == nil ? decoded.priority : .answer,
+      text: text,
+      createdAt: Date()
+    )
+  }
+
+  private func inferredPriority(for content: String) -> AwarenessPriority {
+    let lowercased = content.lowercased()
+    if lowercased.contains("obstacle")
+      || lowercased.contains("stairs")
+      || lowercased.contains("step")
+      || lowercased.contains("hazard")
+      || lowercased.contains("careful")
+    {
+      return .safety
+    }
+    return .social
+  }
+}
+
+private struct LMStudioAwarenessResponse: Decodable {
+  let priority: AwarenessPriority
+  let text: String
+}
+
+private struct LMStudioChatRequest: Encodable {
+  let model: String
+  let messages: [LMStudioMessage]
+  let temperature: Double
+  let maxTokens: Int
+
+  enum CodingKeys: String, CodingKey {
+    case model
+    case messages
+    case temperature
+    case maxTokens = "max_tokens"
+  }
+}
+
+private struct LMStudioMessage: Encodable {
+  let role: String
+  let content: LMStudioMessageContent
+}
+
+private enum LMStudioMessageContent: Encodable {
+  case text(String)
+  case parts([LMStudioContentPart])
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    switch self {
+    case .text(let text):
+      try container.encode(text)
+    case .parts(let parts):
+      try container.encode(parts)
+    }
+  }
+}
+
+private struct LMStudioContentPart: Encodable {
+  let type: String
+  let text: String?
+  let imageURL: LMStudioImageURL?
+
+  enum CodingKeys: String, CodingKey {
+    case type
+    case text
+    case imageURL = "image_url"
+  }
+
+  static func text(_ text: String) -> LMStudioContentPart {
+    LMStudioContentPart(type: "text", text: text, imageURL: nil)
+  }
+
+  static func image(data: Data, mimeType: String) -> LMStudioContentPart {
+    LMStudioContentPart(
+      type: "image_url",
+      text: nil,
+      imageURL: LMStudioImageURL(url: "data:\(mimeType);base64,\(data.base64EncodedString())")
+    )
+  }
+}
+
+private struct LMStudioImageURL: Encodable {
+  let url: String
+}
+
+private struct LMStudioChatResponse: Decodable {
+  struct Choice: Decodable {
+    struct Message: Decodable {
+      let content: String
+    }
+
+    let message: Message
+  }
+
+  let choices: [Choice]
+}
+
+private extension UIImage {
+  func sceneJPEGData(maxDimension: CGFloat = 768, compressionQuality: CGFloat = 0.72) -> Data? {
+    let largestSide = max(size.width, size.height)
+    guard largestSide > 0 else {
+      return jpegData(compressionQuality: compressionQuality)
+    }
+
+    guard largestSide > maxDimension else {
+      return jpegData(compressionQuality: compressionQuality)
+    }
+
+    let scale = maxDimension / largestSide
+    let scaledSize = CGSize(width: size.width * scale, height: size.height * scale)
+    let renderer = UIGraphicsImageRenderer(size: scaledSize)
+    let scaledImage = renderer.image { _ in
+      draw(in: CGRect(origin: .zero, size: scaledSize))
+    }
+    return scaledImage.jpegData(compressionQuality: compressionQuality)
+  }
+}
+
+@MainActor
 final class SocialAwarenessViewModel: ObservableObject {
   @Published var messages: [AwarenessMessage] = []
   @Published var currentMessage: AwarenessMessage
@@ -217,7 +467,8 @@ final class SocialAwarenessViewModel: ObservableObject {
   private let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
 
   init(sceneClient: SceneUnderstandingClient? = nil) {
-    self.sceneClient = sceneClient ?? DemoSceneUnderstandingClient()
+    let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+    self.sceneClient = sceneClient ?? (isUITesting ? DemoSceneUnderstandingClient() : LMStudioSceneUnderstandingClient())
     self.currentMessage = AwarenessMessage(
       priority: .system,
       text: "Ready. Start awareness when you want quiet scene context.",

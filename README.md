@@ -28,7 +28,7 @@ The app is now shaped around social awareness for visually impaired users:
 - Trusted contacts sheet for consent-based photo registration.
 - Dignity-first scene prompt in `SocialAwarenessPrompt.system`.
 
-The current `SceneUnderstandingClient` is a local demo provider. Replace `DemoSceneUnderstandingClient` with a backend client when you are ready to connect a multimodal model. Keep API keys on a server, not in the iOS app.
+Scene understanding now defaults to LM Studio in normal Debug runs and falls back to the demo provider if the local server is unavailable. UI tests keep using the demo provider for deterministic runs.
 
 ## Laptop Mock Device Mapping
 
@@ -39,6 +39,36 @@ In a Debug simulator run outside XCTest:
 - Laptop speaker -> low-volume spoken awareness through `AVSpeechSynthesizer`.
 
 The DAT stream transport remains on the sample's stable low-resolution 24 FPS configuration because MockDeviceKit currently rejects the stream when photo capture is configured with a very low transport frame rate. The scene-understanding layer is still low-FPS: it samples frames every 5 seconds and only requests higher-resolution captures for queries.
+
+## Local Gemma
+
+LM Studio is available at:
+
+```text
+http://127.0.0.1:1234/v1/chat/completions
+```
+
+The app uses:
+
+```text
+gemma-4-e4b-it
+```
+
+Found local files:
+
+```text
+~/.lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf
+~/.lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf
+```
+
+Also present:
+
+```text
+~/.lmstudio/models/lmstudio-community/medgemma-4b-it-MLX-4bit/model.safetensors
+~/.lmstudio/models/bartowski/google_gemma-4-31B-it-GGUF/
+```
+
+For simulator use, open LM Studio, start the local server on port 1234, and load `gemma-4-e4b-it`. The iOS simulator can call the Mac localhost endpoint directly. For a physical iPhone, use the Mac's LAN IP instead of `127.0.0.1` and keep the model server on a trusted network.
 
 ## Local Verification
 

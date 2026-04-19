@@ -10,9 +10,22 @@ import Tokenizers
 final class GemmaNarrationClient: SceneUnderstandingClient {
   enum LoadState: Equatable {
     case idle
-    case loading
+    case loading(String)
     case loaded
     case failed(String)
+
+    var title: String {
+      switch self {
+      case .idle:
+        return "Gemma idle"
+      case .loading(let progress):
+        return progress.isEmpty ? "Downloading Gemma" : "Downloading Gemma: \(progress)"
+      case .loaded:
+        return "Gemma ready"
+      case .failed(let message):
+        return "Gemma failed: \(message)"
+      }
+    }
   }
 
   private enum GemmaNarrationError: LocalizedError {
@@ -29,6 +42,8 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
     }
   }
 
+  static let shared = GemmaNarrationClient()
+
   private let configuration = LLMRegistry.gemma3_1B_qat_4bit
   private let generationParameters = GenerateParameters(maxTokens: 100, temperature: 0.3)
 
@@ -37,7 +52,9 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
   private(set) var loadState: LoadState = .idle
 
   init() {
+    #if !targetEnvironment(simulator)
     MLX.GPU.set(cacheLimit: 20 * 1024 * 1024)
+    #endif
   }
 
   func narrate(observations: String) async throws -> String {
@@ -55,6 +72,10 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
     }
 
     return cleanedResponse
+  }
+
+  func preload() async throws {
+    _ = try await loadContainer()
   }
 
   func analyze(_ input: SceneUnderstandingInput) async -> AwarenessMessage {
@@ -93,7 +114,7 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
       return try await containerTask.value
     }
 
-    loadState = .loading
+    setLoadState(.loading("Starting"))
     let task = Task<ModelContainer, Error> {
       try await #huggingFaceLoadModelContainer(
         configuration: self.configuration,
@@ -104,10 +125,10 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
 
     do {
       let container = try await task.value
-      loadState = .loaded
+      setLoadState(.loaded)
       return container
     } catch {
-      loadState = .failed(error.localizedDescription)
+      setLoadState(.failed(error.localizedDescription))
       containerTask = nil
       throw error
     }
@@ -117,7 +138,16 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
     let percent = Int(progress.fractionCompleted * 100)
     let total = progress.totalUnitCount > 0 ? progress.totalUnitCount : 0
     let completed = progress.completedUnitCount
+    let status = total > 0 ? "\(percent)% (\(completed)/\(total))" : "\(percent)%"
+    Task { @MainActor in
+      self.setLoadState(.loading(status))
+    }
     print("[GemmaNarrationClient] download progress: \(percent)% (\(completed)/\(total))")
+  }
+
+  private func setLoadState(_ state: LoadState) {
+    loadState = state
+    NotificationCenter.default.post(name: .gemmaLoadStateDidChange, object: self)
   }
 
   private func prompt(for observations: String) -> String {
@@ -201,4 +231,8 @@ final class GemmaNarrationClient: SceneUnderstandingClient {
 
     return .social
   }
+}
+
+extension Notification.Name {
+  static let gemmaLoadStateDidChange = Notification.Name("gemmaLoadStateDidChange")
 }

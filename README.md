@@ -30,13 +30,31 @@ The app is now shaped around social awareness for visually impaired users:
 
 Scene understanding now defaults to LM Studio in normal Debug runs and falls back to the demo provider if the local server is unavailable. UI tests keep using the demo provider for deterministic runs.
 
-## Laptop Mock Device Mapping
+## Simulator Mock Device Mapping
 
 In a Debug simulator run outside XCTest:
 
-- Laptop webcam -> MockDeviceKit glasses camera via `setCameraFeed(cameraFacing: .front)`.
+- Bundled `plant.mp4` video -> MockDeviceKit glasses camera transport.
+- Laptop webcam -> live simulator scene-awareness feed through the local Mac webcam bridge.
 - Laptop mic -> voice questions and ambient pause detection through `AVAudioSession`.
 - Laptop speaker -> low-volume spoken awareness through `AVSpeechSynthesizer`.
+
+The SDK exposes `setCameraFeed(cameraFacing:)` for front/back camera mock input, but on the current iOS Simulator it can fail inside the simulator capture backend and prevent streaming from starting. Keep MockDeviceKit on a video file in Simulator. For laptop-camera input, run the local bridge below; the app will prefer that bridge for the visible feed and Gemma scene analysis while DAT keeps the simulator-safe mock video transport alive.
+
+Start the Mac webcam bridge before pressing Start awareness in the simulator:
+
+```bash
+./scripts/start-mac-webcam-bridge.sh
+```
+
+On first run, macOS may ask for camera access for Terminal or the process that launched the bridge. Allow it in System Settings > Privacy & Security > Camera, then restart the bridge if needed. The bridge serves only localhost by default:
+
+```text
+http://127.0.0.1:8765/frame.jpg
+http://127.0.0.1:8765/health
+```
+
+When the bridge is running, the simulator overlay says `Using Mac laptop camera`. If it is not running, the app continues to use the bundled mock video.
 
 The DAT stream transport remains on the sample's stable low-resolution 24 FPS configuration because MockDeviceKit currently rejects the stream when photo capture is configured with a very low transport frame rate. The scene-understanding layer is still low-FPS: it samples frames every 5 seconds and only requests higher-resolution captures for queries.
 

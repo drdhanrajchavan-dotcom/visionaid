@@ -10,7 +10,9 @@ build/
 
 # SwiftPM / binary SDK artifacts
 .build/
+**/.build/
 .swiftpm/
+**/.swiftpm/
 *.xcframework/
 
 # Local credentials / machine config

@@ -158,7 +158,7 @@ final class StreamSessionViewModel: ObservableObject {
     let config = StreamSessionConfig(
       videoCodec: VideoCodec.raw,
       resolution: StreamingResolution.low,
-      frameRate: 24
+      frameRate: 5
     )
 
     guard let stream = try? deviceSession.addStream(config: config) else { return }

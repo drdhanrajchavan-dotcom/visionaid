@@ -66,6 +66,22 @@ struct DebugMenuSheetView: View {
                 }
               }
               .pickerStyle(.segmented)
+
+              Divider()
+
+              Text(debugMenuViewModel.gemmaLoadState.title)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.secondary)
+
+              Button {
+                debugMenuViewModel.preloadGemma()
+              } label: {
+                Label("Preload Gemma", systemImage: "arrow.down.circle")
+                  .font(.system(size: 14, weight: .semibold))
+                  .frame(maxWidth: .infinity)
+              }
+              .buttonStyle(.borderedProminent)
+              .disabled(debugMenuViewModel.narrationBackend != .gemma)
             }
             .padding(12)
           }

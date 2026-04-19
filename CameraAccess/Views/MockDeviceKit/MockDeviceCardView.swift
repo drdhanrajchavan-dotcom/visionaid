@@ -109,8 +109,10 @@ struct MockDeviceCardView: View {
             CameraSourcePicker(
               cameraSource: viewModel.cameraSource,
               hasCameraFeed: viewModel.hasCameraFeed,
+              message: viewModel.cameraSourceMessage,
               onFrontCamera: { viewModel.setCameraFeed(.front) },
               onBackCamera: { viewModel.setCameraFeed(.back) },
+              onBundledVideo: { viewModel.useBundledMockMedia() },
               onVideoFile: { showingVideoPicker = true }
             )
             .sheet(isPresented: $showingVideoPicker) {
@@ -148,8 +150,10 @@ struct MockDeviceCardView: View {
 private struct CameraSourcePicker: View {
   let cameraSource: CameraFacing?
   let hasCameraFeed: Bool
+  let message: String?
   let onFrontCamera: () -> Void
   let onBackCamera: () -> Void
+  let onBundledVideo: () -> Void
   let onVideoFile: () -> Void
 
   private var currentSourceLabel: String {
@@ -162,26 +166,56 @@ private struct CameraSourcePicker: View {
   }
 
   var body: some View {
-    Menu {
-      Button("Front Camera") { onFrontCamera() }
-      Button("Back Camera") { onBackCamera() }
-      Button("Video File") { onVideoFile() }
-    } label: {
-      HStack {
-        Text("Camera Source: \(currentSourceLabel)")
-          .font(.body)
-          .foregroundColor(.primary)
-        Spacer()
-        Image(systemName: "chevron.down")
+    VStack(alignment: .leading, spacing: 6) {
+      Menu {
+        #if targetEnvironment(simulator)
+        Button("Use Bundled Mock Video") { onBundledVideo() }
+        Button("Choose Video From Photos") { onVideoFile() }
+        Divider()
+        Button("Front Camera (physical device only)") { onFrontCamera() }
+          .disabled(true)
+        Button("Back Camera (physical device only)") { onBackCamera() }
+          .disabled(true)
+        #else
+        Button("Front Camera") { onFrontCamera() }
+        Button("Back Camera") { onBackCamera() }
+        Button("Video File") { onVideoFile() }
+        #endif
+      } label: {
+        HStack {
+          Text("Camera Source: \(currentSourceLabel)")
+            .font(.body)
+            .foregroundColor(.primary)
+          Spacer()
+          Image(systemName: "chevron.down")
+            .font(.caption)
+            .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.horizontal, 12)
+        .overlay(
+          RoundedRectangle(cornerRadius: 8)
+            .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+        )
+      }
+
+      if let message {
+        Text(message)
           .font(.caption)
           .foregroundColor(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .frame(maxWidth: .infinity, minHeight: 44)
-      .padding(.horizontal, 12)
-      .overlay(
-        RoundedRectangle(cornerRadius: 16)
-          .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-      )
+
+      #if targetEnvironment(simulator)
+      Text("Laptop camera is automatic in the main awareness view when the Mac webcam bridge is running.")
+        .font(.caption)
+        .foregroundColor(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+
+      MockDeviceKitButton("Use bundled DAT video") {
+        onBundledVideo()
+      }
+      #endif
     }
   }
 }

@@ -17,6 +17,7 @@
 
 #if DEBUG
 
+import Combine
 import MWDATMockDevice
 import SwiftUI
 
@@ -29,14 +30,39 @@ class DebugMenuViewModel: ObservableObject {
       narrationSettings.selectedBackend = narrationBackend
     }
   }
+  @Published private(set) var gemmaLoadState: GemmaNarrationClient.LoadState
 
+  private let gemmaNarrationClient: GemmaNarrationClient
   private let narrationSettings: DebugNarrationSettings
+  private var cancellables: Set<AnyCancellable> = []
 
   init(mockDeviceKit: MockDeviceKitInterface) {
     self.narrationSettings = .shared
+    self.gemmaNarrationClient = .shared
     self.mockDeviceKitViewModel = MockDeviceKitView.ViewModel(mockDeviceKit: mockDeviceKit)
     self.narrationBackend = narrationSettings.selectedBackend
+    self.gemmaLoadState = gemmaNarrationClient.loadState
     self.showDebugMenu = false
+
+    NotificationCenter.default.publisher(for: .gemmaLoadStateDidChange, object: gemmaNarrationClient)
+      .sink { [weak self] _ in
+        guard let self else { return }
+        self.gemmaLoadState = self.gemmaNarrationClient.loadState
+      }
+      .store(in: &cancellables)
+  }
+
+  func preloadGemma() {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        try await self.gemmaNarrationClient.preload()
+      } catch {
+        await MainActor.run {
+          self.gemmaLoadState = .failed(error.localizedDescription)
+        }
+      }
+    }
   }
 }
 

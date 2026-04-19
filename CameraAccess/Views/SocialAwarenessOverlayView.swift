@@ -40,6 +40,16 @@ struct SocialAwarenessOverlayView: View {
         .accessibilityLabel("Trusted contacts")
       }
 
+      if viewModel.showsGemmaStatus {
+        Text(viewModel.gemmaStatusText)
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundColor(.white)
+          .padding(.horizontal, 10)
+          .frame(height: 32)
+          .background(Color.black.opacity(0.58))
+          .cornerRadius(8)
+      }
+
       AwarenessCard(message: viewModel.currentMessage)
 
       if !viewModel.transcript.isEmpty || viewModel.isListeningForQuery {

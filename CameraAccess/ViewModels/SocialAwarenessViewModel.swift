@@ -7,6 +7,7 @@
  */
 
 import AVFoundation
+import Combine
 import Foundation
 import Speech
 import SwiftUI
@@ -497,12 +498,13 @@ final class SocialAwarenessViewModel: ObservableObject {
   @Published var inputError: String?
   @Published var showContactsSheet = false
   @Published var isSpeaking = false
+  @Published private(set) var gemmaLoadState: GemmaNarrationClient.LoadState
 
   let contactStore = TrustedContactStore()
 
   private let sceneClientOverride: SceneUnderstandingClient?
   private let demoSceneClient = DemoSceneUnderstandingClient()
-  private let gemmaNarrationClient = GemmaNarrationClient()
+  private let gemmaNarrationClient = GemmaNarrationClient.shared
   private let lmStudioSceneClient: LMStudioSceneUnderstandingClient
   private let visionObservationExtractor = VisionObservationExtractor()
   private let speaker = AwarenessSpeaker()
@@ -512,12 +514,14 @@ final class SocialAwarenessViewModel: ObservableObject {
   private var frameProvider: (@MainActor () -> UIImage?)?
   private var highResolutionCapture: (@MainActor () async -> UIImage?)?
   private var queuedSocialMessage: AwarenessMessage?
+  private var cancellables: Set<AnyCancellable> = []
   private let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
 
   init(sceneClient: SceneUnderstandingClient? = nil) {
     let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
     self.sceneClientOverride = sceneClient
     self.lmStudioSceneClient = LMStudioSceneUnderstandingClient(fallback: demoSceneClient)
+    self.gemmaLoadState = gemmaNarrationClient.loadState
     self.currentMessage = AwarenessMessage(
       priority: .system,
       text: "Ready. Start awareness when you want quiet scene context.",
@@ -540,6 +544,13 @@ final class SocialAwarenessViewModel: ObservableObject {
         }
       }
     }
+
+    NotificationCenter.default.publisher(for: .gemmaLoadStateDidChange, object: gemmaNarrationClient)
+      .sink { [weak self] _ in
+        guard let self else { return }
+        self.gemmaLoadState = self.gemmaNarrationClient.loadState
+      }
+      .store(in: &cancellables)
   }
 
   deinit {
@@ -583,6 +594,19 @@ final class SocialAwarenessViewModel: ObservableObject {
   func repeatLast() {
     guard !isUITesting else { return }
     speaker.speak(currentMessage.text, interrupt: false)
+  }
+
+  func preloadGemma() {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        try await self.gemmaNarrationClient.preload()
+      } catch {
+        await MainActor.run {
+          self.inputError = "Gemma preload failed: \(error.localizedDescription)"
+        }
+      }
+    }
   }
 
   func submitTypedQuestion() {
@@ -735,6 +759,14 @@ final class SocialAwarenessViewModel: ObservableObject {
     #else
     return .gemma
     #endif
+  }
+
+  var showsGemmaStatus: Bool {
+    selectedNarrationBackend == .gemma
+  }
+
+  var gemmaStatusText: String {
+    gemmaLoadState.title
   }
 
   private func inferredPriority(for content: String) -> AwarenessPriority {

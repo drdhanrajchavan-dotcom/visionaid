@@ -27,6 +27,7 @@ extension MockDeviceCardView {
     @Published var hasCameraFeed: Bool = false
     @Published var hasCapturedImage: Bool = false
     @Published var cameraSource: CameraFacing?
+    @Published var cameraSourceMessage: String?
     @Published var isPoweredOn: Bool = false
     @Published var isDonned: Bool = false
     @Published var isUnfolded: Bool = false
@@ -35,6 +36,7 @@ extension MockDeviceCardView {
       self.device = device
       self.hasCameraFeed = hasCameraFeed
       self.hasCapturedImage = hasCapturedImage
+      useBundledMockMedia(showMessage: false)
     }
 
     var id: String { device.deviceIdentifier }
@@ -87,14 +89,40 @@ extension MockDeviceCardView {
     }
 
     func setCameraFeed(_ facing: CameraFacing) {
+      #if targetEnvironment(simulator)
+      cameraSourceMessage = "This menu controls DAT mock media only. Laptop camera is used automatically on the awareness screen when ./scripts/start-mac-webcam-bridge.sh is running."
+      return
+      #else
       if let cameraKit = (device as? MockDisplaylessGlasses)?.services.camera {
         Task {
           let granted = await AVCaptureDevice.requestAccess(for: .video)
-          guard granted else { return }
+          guard granted else {
+            self.cameraSourceMessage = "Camera permission was not granted."
+            return
+          }
           await cameraKit.setCameraFeed(cameraFacing: facing)
           self.cameraSource = facing
           self.hasCameraFeed = false
+          self.cameraSourceMessage = nil
         }
+      }
+      #endif
+    }
+
+    func useBundledMockMedia(showMessage: Bool = true) {
+      if let cameraKit = (device as? MockDisplaylessGlasses)?.services.camera {
+        if let videoURL = Bundle.main.url(forResource: "plant", withExtension: "mp4") {
+          cameraKit.setCameraFeed(fileURL: videoURL)
+          hasCameraFeed = true
+          cameraSource = nil
+        }
+
+        if let imageURL = Bundle.main.url(forResource: "plant_capture", withExtension: "jpg") {
+          cameraKit.setCapturedImage(fileURL: imageURL)
+          hasCapturedImage = true
+        }
+
+        cameraSourceMessage = showMessage ? "Using bundled mock video for DAT transport. Laptop camera comes from the Mac webcam bridge on the awareness screen." : nil
       }
     }
 
@@ -104,6 +132,7 @@ extension MockDeviceCardView {
         cameraKit.setCameraFeed(fileURL: url)
         hasCameraFeed = true
         cameraSource = nil
+        cameraSourceMessage = nil
       }
     }
 

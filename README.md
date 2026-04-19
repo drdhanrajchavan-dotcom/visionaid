@@ -1,101 +1,190 @@
-# Meta Glasses iOS Starter
+# VisionAid
 
-Starter repo for building an iOS app with the Meta Wearables Device Access Toolkit (DAT).
+VisionAid is an accessibility product prototype built on Meta Ray-Ban glasses and the Meta Wearables Device Access Toolkit (DAT). It gives blind and low-vision users spoken scene awareness, sign reading, and hands-free environmental guidance through an iPhone companion app.
 
-This repo is initialized from Meta's official `CameraAccess` sample app and keeps the sample target name for now so the Xcode project stays close to the upstream reference. It now prototypes a social-awareness accessibility layer on top of DAT camera streaming, photo capture, MockDeviceKit debug support, voice questions, low-volume spoken output, and consented trusted contacts.
+This repo is optimized for a revenue-track hackathon story: the product is not just a technical demo, it is a paid-accessibility service concept for schools, clinics, disability organizations, employers, and families who want to sponsor safer independent navigation for blind users.
 
-## What Is Set Up
+## Revenue Track Positioning
 
-- Git repository initialized.
-- Meta DAT `AGENTS.md` installed for Codex and other agentic tools.
-- Meta DAT `.claude/` skills installed for Claude Code.
-- Official `CameraAccess.xcodeproj` copied in as the app starter.
-- Swift package dependency pinned to `facebook/meta-wearables-dat-ios` version `0.6.0`.
-- App signing changed away from Meta's internal team/profile values.
-- Root `.gitignore` added for Xcode and local build artifacts.
-- Simulator development wired through `MWDATMockDevice` / MockDeviceKit.
-- XCUITest launch auto-pairs mock glasses with registration and permissions granted.
+VisionAid is positioned as a sponsor-backed accessibility product.
 
-## Prototype App
+Potential customers and buyers:
+- Families sponsoring access for a blind family member
+- Schools and universities supporting visually impaired students
+- Employers funding workplace accessibility tools
+- Clinics, rehabilitation programs, and nonprofits distributing assistive access
 
-The app is now shaped around social awareness for visually impaired users:
+Why this can be monetized:
+- It reduces friction versus custom hardware by using consumer smart glasses plus iPhone
+- It turns raw camera input into spoken context with low interaction cost
+- It can be sold as sponsored access, organizational licensing, or device-plus-service bundles
 
-- Low-rate scene-understanding loop that samples the live stream every 5 seconds.
-- Safety/social/answer priority model.
-- Safety and direct answers speak immediately; social context waits for quiet moments detected from the mic.
-- Voice questions through Speech recognition, with higher-resolution DAT photo capture for query context.
-- Low-volume text-to-speech output through the active audio route.
-- Trusted contacts sheet for consent-based photo registration.
-- Dignity-first scene prompt in `SocialAwarenessPrompt.system`.
+Landing-page CTA for this project:
+- “Sponsor access for a blind user”
 
-Scene understanding now defaults to LM Studio in normal Debug runs and falls back to the demo provider if the local server is unavailable. UI tests keep using the demo provider for deterministic runs.
+## What Was Done Yesterday
 
-## Simulator Mock Device Mapping
+Yesterday’s work was setup only, done through Claude:
+- copied in Meta’s official `CameraAccess` sample as the starting point
+- configured the Meta DAT SDK in Xcode
+- pinned `meta-wearables-dat-ios` to `0.6.0`
+- fixed signing and local project setup so the sample could build and run
+- added the initial repository structure and agent guidance files
 
-In a Debug simulator run outside XCTest:
+Yesterday did not include the VisionAid product layer itself.
 
-- Bundled `plant.mp4` video -> MockDeviceKit glasses camera transport.
-- Laptop webcam -> live simulator scene-awareness feed through the local Mac webcam bridge.
-- Laptop mic -> voice questions and ambient pause detection through `AVAudioSession`.
-- Laptop speaker -> low-volume spoken awareness through `AVSpeechSynthesizer`.
+## What Was Built Today
 
-The SDK exposes `setCameraFeed(cameraFacing:)` for front/back camera mock input, but on the current iOS Simulator it can fail inside the simulator capture backend and prevent streaming from starting. Keep MockDeviceKit on a video file in Simulator. For laptop-camera input, run the local bridge below; the app will prefer that bridge for the visible feed and Gemma scene analysis while DAT keeps the simulator-safe mock video transport alive.
+Today’s work turned the starter app into a product prototype:
+- social-awareness experience for blind and low-vision users
+- live spoken narration from camera input
+- Apple Vision observation extraction before narration
+- on-device Gemma 3 narration path for iPhone using MLX Swift
+- LM Studio local-model path retained for laptop and local debugging
+- debug toggle to switch between `Gemma`, `LM Studio`, and `Demo`
+- automatic fallback from Gemma to LM Studio when Gemma fails
+- voice query support with Speech recognition
+- spoken answers with `AVSpeechSynthesizer`
+- trusted contacts flow for consent-based contact awareness
+- simulator demo loop using MockDeviceKit plus a Mac webcam bridge
 
-Start the Mac webcam bridge before pressing Start awareness in the simulator:
+## Current Product Architecture
+
+The app has two narration paths on purpose:
+
+1. `Gemma` via MLX Swift
+: Intended for physical iPhone use. This is the on-device path.
+
+2. `LM Studio`
+: Intended for local development and laptop-based testing. This path talks to a local model server on the Mac.
+
+Both paths remain in the codebase.
+
+Current narration stack:
+- Meta DAT handles glasses connection and camera streaming
+- Apple Vision extracts structured observations from frames
+- A narration backend converts those observations into 1-2 sentence spoken guidance
+- TTS reads the result aloud to the user
+
+## Demo Modes
+
+### Physical iPhone
+
+Use this mode for the real product story:
+- Meta Ray-Ban glasses stream through DAT
+- iPhone runs Gemma locally through MLX Swift
+- narration happens on device
+- no internet is required for narration once the model is available locally
+
+### Simulator and Laptop Demo
+
+Use this mode for local development and screen-recorded demos:
+- MockDeviceKit stands in for glasses transport
+- bundled mock video keeps DAT transport stable in simulator
+- Mac webcam bridge feeds live laptop-camera frames into the awareness UI
+- LM Studio can be used as the local narration backend on the Mac
+
+## Key Features
+
+- scene narration for navigation and context
+- sign and text reading from observed frames
+- safety-oriented spoken guidance
+- voice questions about the current scene
+- trusted contacts awareness model
+- quiet-moment speaking behavior to avoid interrupting conversation
+
+## Local Development Setup
+
+### 1. Open the project
+
+```bash
+open CameraAccess.xcodeproj
+```
+
+### 2. Configure signing
+
+In Xcode:
+1. select the `CameraAccess` target
+2. choose your Apple development team
+3. replace the default bundle identifier with one you own
+
+### 3. Meta DAT prerequisites
+
+- install the Meta AI app on the phone
+- pair the Meta Ray-Ban glasses
+- enable Developer Mode in the Meta AI app
+
+### 4. Build
+
+```bash
+xcodebuild build \
+  -skipMacroValidation \
+  -project CameraAccess.xcodeproj \
+  -scheme CameraAccess \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1'
+```
+
+`-skipMacroValidation` is needed on the CLI because the MLX Hugging Face integration uses Swift macros.
+
+## Simulator Workflow
+
+For simulator development:
+- MockDeviceKit provides the simulated glasses device
+- DAT transport uses bundled mock media for stability
+- the Mac webcam bridge provides live laptop camera frames to the awareness layer
+
+Start the webcam bridge before running the simulator demo:
 
 ```bash
 ./scripts/start-mac-webcam-bridge.sh
 ```
 
-On first run, macOS may ask for camera access for Terminal or the process that launched the bridge. Allow it in System Settings > Privacy & Security > Camera, then restart the bridge if needed. The bridge serves only localhost by default:
+Bridge endpoints:
 
 ```text
 http://127.0.0.1:8765/frame.jpg
 http://127.0.0.1:8765/health
 ```
 
-When the bridge is running, the simulator overlay says `Using Mac laptop camera`. If it is not running, the app continues to use the bundled mock video.
+When active, the simulator overlay shows that the Mac laptop camera is being used.
 
-The DAT stream transport remains on the sample's stable low-resolution 24 FPS configuration because MockDeviceKit currently rejects the stream when photo capture is configured with a very low transport frame rate. The scene-understanding layer is still low-FPS: it samples frames every 5 seconds and only requests higher-resolution captures for queries.
+## Narration Backends
 
-## Local Gemma
+### On-device Gemma
 
-LM Studio is available at:
+The app includes `GemmaNarrationClient` for on-device narration on iPhone.
+
+Current model path in code:
+- `LLMRegistry.gemma3_1B_qat_4bit`
+
+Notes:
+- model download/load state is visible in the app
+- there is a debug preload control so the model can be warmed before a demo
+- the simulator is not a reliable proof target for MLX on this machine because MLX/Metal crashes during simulator runtime
+- physical iPhone validation is the correct path for on-device proof
+
+### LM Studio
+
+LM Studio remains in the app for local testing.
+
+Default local endpoint:
 
 ```text
 http://127.0.0.1:1234/v1/chat/completions
 ```
 
-The app uses:
+Use LM Studio when:
+- developing locally on the Mac
+- running simulator demos
+- debugging scene understanding without relying on the iPhone MLX path
 
-```text
-gemma-4-e4b-it
-```
-
-Found local files:
-
-```text
-~/.lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf
-~/.lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf
-```
-
-Also present:
-
-```text
-~/.lmstudio/models/lmstudio-community/medgemma-4b-it-MLX-4bit/model.safetensors
-~/.lmstudio/models/bartowski/google_gemma-4-31B-it-GGUF/
-```
-
-For simulator use, open LM Studio, start the local server on port 1234, and load `gemma-4-e4b-it`. The iOS simulator can call the Mac localhost endpoint directly. For a physical iPhone, use the Mac's LAN IP instead of `127.0.0.1` and keep the model server on a trusted network.
-
-## Local Verification
-
-This workspace has been checked with Xcode 26.4 command-line tools and the iOS 26.4.1 simulator runtime.
+## Verification
 
 Build:
 
 ```bash
 xcodebuild build \
+  -skipMacroValidation \
   -project CameraAccess.xcodeproj \
   -scheme CameraAccess \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1'
@@ -105,6 +194,7 @@ Unit tests:
 
 ```bash
 xcodebuild test \
+  -skipMacroValidation \
   -project CameraAccess.xcodeproj \
   -scheme CameraAccess \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1' \
@@ -116,6 +206,7 @@ UI tests:
 
 ```bash
 xcodebuild test \
+  -skipMacroValidation \
   -project CameraAccess.xcodeproj \
   -scheme CameraAccess \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1' \
@@ -123,74 +214,35 @@ xcodebuild test \
   -only-testing:CameraAccessUITests
 ```
 
-Run tests with normal simulator signing. Avoid `CODE_SIGNING_ALLOWED=NO` for test runs because DAT startup uses signing-related runtime services.
+## Important Files
 
-## Open The App
-
-Open:
-
-```bash
-open CameraAccess.xcodeproj
-```
-
-Then in Xcode:
-
-1. Select the `CameraAccess` app target.
-2. Set your Apple developer team under Signing & Capabilities.
-3. Change the bundle identifier from `com.example.MetaGlassesStarter` to one you own.
-4. Run on a physical iPhone.
-
-## Meta Setup
-
-For Developer Mode:
-
-1. Install/update the Meta AI app.
-2. Pair your glasses in the Meta AI app.
-3. Enable Developer Mode in Meta AI.
-4. Launch the iOS app and tap Connect.
-
-For release-channel testing later, replace the `MWDAT` values in `CameraAccess/Info.plist` with values from the Meta Wearables Developer Center:
-
-- `MetaAppID`
-- `ClientToken`
-- `TeamID`
-- `AppLinkURLScheme`
-
-## Mock Device Testing
-
-For simulator development, the SDK-provided MockDeviceKit is the device stand-in. There is no separate simulator assistant app to install in this repo path; the mock device support comes from the `MWDATMockDevice` package target.
-
-The app has two mock-device paths:
-
-- Debug menu: run a Debug build and open the on-screen MockDeviceKit controls.
-- UI tests: launch with `--ui-testing`, which enables MockDeviceKit, marks the app registered/permitted, pairs Ray-Ban Meta mock glasses, sets a video feed, and sets a small captured-photo fixture.
-
-`CameraAccess/TestResources/plant_capture.jpg` is intentionally small. The original `plant.png` is fine as a visual fixture, but it is large enough to make MockDeviceKit photo transport unreliable in simulator tests.
-
-## Crash Note
-
-If the app crashes at `static Wearables.shared.getter`, check startup order. `Wearables.configure()` must finish before anything touches `Wearables.shared` or `MockDeviceKit.shared`; MockDeviceKit internally uses the shared Wearables instance.
-
-## Useful Entry Points
-
-- App launch and SDK configuration: `CameraAccess/CameraAccessApp.swift`
-- Registration and device list: `CameraAccess/ViewModels/WearablesViewModel.swift`
-- Device session lifecycle: `CameraAccess/ViewModels/DeviceSessionManager.swift`
-- Streaming and photo capture: `CameraAccess/ViewModels/StreamSessionViewModel.swift`
-- Social awareness loop, voice query, TTS, and prompt: `CameraAccess/ViewModels/SocialAwarenessViewModel.swift`
-- Social awareness overlay: `CameraAccess/Views/SocialAwarenessOverlayView.swift`
-- Trusted contact registration: `CameraAccess/Views/TrustedContactsView.swift`
-- DAT config and iOS permissions: `CameraAccess/Info.plist`
-- Codex/agent guidance: `AGENTS.md`
-- Claude Code guidance: `.claude/skills/`
+- `CameraAccess/CameraAccessApp.swift`: app launch and SDK setup
+- `CameraAccess/ViewModels/WearablesViewModel.swift`: registration and device state
+- `CameraAccess/ViewModels/DeviceSessionManager.swift`: DAT device-session lifecycle
+- `CameraAccess/ViewModels/StreamSessionViewModel.swift`: streaming and photo capture
+- `CameraAccess/ViewModels/SocialAwarenessViewModel.swift`: narration orchestration, voice queries, TTS
+- `CameraAccess/ViewModels/GemmaNarrationClient.swift`: on-device Gemma narration
+- `CameraAccess/ViewModels/VisionObservationExtractor.swift`: Apple Vision observation extraction
+- `CameraAccess/Views/SocialAwarenessOverlayView.swift`: live awareness UI
+- `Tools/MacWebcamBridge/`: local simulator webcam bridge
+- `scripts/start-mac-webcam-bridge.sh`: bridge launcher
+- `AGENTS.md`: repository-specific coding guidance
 
 ## References
 
-- Meta iOS SDK repo: https://github.com/facebook/meta-wearables-dat-ios
-- Full AI-readable docs: https://wearables.developer.meta.com/llms.txt?full=true
-- AI-assisted setup: https://wearables.developer.meta.com/docs/ai-assisted/
-- SDK docs: https://wearables.developer.meta.com/docs/develop/
+- Meta DAT SDK: https://github.com/facebook/meta-wearables-dat-ios
+- Meta developer docs: https://wearables.developer.meta.com/docs/develop/
+- Meta AI-readable docs: https://wearables.developer.meta.com/llms.txt?full=true
 
-## Notes
+## Current Status
 
-The `llms.txt` docs are labeled v0.6, but some snippets still show the older direct `StreamSession(...)` pattern. For this project, prefer the current sample pattern: create/start a `DeviceSession`, then attach camera streaming with `deviceSession.addStream(config:)`.
+This repo is no longer just a Meta SDK starter.
+
+It is now a working VisionAid prototype with:
+- Meta DAT streaming
+- Apple Vision scene extraction
+- on-device Gemma path for iPhone
+- LM Studio fallback/local-debug path
+- a simulator-friendly demo loop
+
+That is the state the public repo should represent.

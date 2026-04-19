@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		8F2D23802E856711002D0588 /* DebugMenuViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2D237F2E856711002D0588 /* DebugMenuViewModel.swift */; };
-		FEEE00012F95000100000001 /* DeviceSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEE00002F95000100000001 /* DeviceSessionManager.swift */; };
 		8F8F00782E8ACB4600A4BDAF /* WearablesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8F00772E8ACB4500A4BDAF /* WearablesViewModel.swift */; };
 		8FD96B7F2E6F0A9800F56AB1 /* CameraAccessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD96B792E6F0A9800F56AB1 /* CameraAccessApp.swift */; };
 		8FD96B812E6F0A9800F56AB1 /* HomeScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD96B722E6F0A9800F56AB1 /* HomeScreenView.swift */; };
@@ -19,6 +18,15 @@
 		8FD96B952E6F0F7D00F56AB1 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8FD96B942E6F0F7D00F56AB1 /* MWDATCore */; };
 		8FD96B952E6F0F7D00F56AB2 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = 8FD96B942E6F0F7D00F56AB2 /* MWDATCamera */; };
 		8FD96B952E6F0F7D00F56AB3 /* MWDATMockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 8FD96B942E6F0F7D00F56AB3 /* MWDATMockDevice */; };
+		E71000012F97000100000001 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = E71000002F97000100000001 /* MLX */; };
+		E71000032F97000100000001 /* MLXNN in Frameworks */ = {isa = PBXBuildFile; productRef = E71000022F97000100000001 /* MLXNN */; };
+		E71000052F97000100000001 /* MLXRandom in Frameworks */ = {isa = PBXBuildFile; productRef = E71000042F97000100000001 /* MLXRandom */; };
+		E71000072F97000100000001 /* MLXFast in Frameworks */ = {isa = PBXBuildFile; productRef = E71000062F97000100000001 /* MLXFast */; };
+		E71000092F97000100000001 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = E71000082F97000100000001 /* MLXLLM */; };
+		E710000B2F97000100000001 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = E710000A2F97000100000001 /* MLXLMCommon */; };
+		E710000D2F97000100000001 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = E710000C2F97000100000001 /* MLXHuggingFace */; };
+		E710000F2F97000100000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = E710000E2F97000100000001 /* HuggingFace */; };
+		E71000112F97000100000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = E71000102F97000100000001 /* Tokenizers */; };
 		8FFD5FF52E8422580035E446 /* CircleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFD5FF22E8422580035E446 /* CircleButton.swift */; };
 		8FFD5FF62E8422580035E446 /* CustomButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFD5FF32E8422580035E446 /* CustomButton.swift */; };
 		8FFD602C2E8433E20035E446 /* MockDeviceKitViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFD60292E8433E20035E446 /* MockDeviceKitViewModel.swift */; };
@@ -32,14 +40,15 @@
 		E66CC01C2F3E1A9300B07379 /* plant.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = E66CC0182F3E1A9300B07379 /* plant.mp4 */; };
 		E66CC01D2F95000200000001 /* plant_capture.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E66CC01E2F95000200000001 /* plant_capture.jpg */; };
 		E66D30242E7DA71900470B48 /* MockDeviceKitButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66D30232E7DA71900470B48 /* MockDeviceKitButton.swift */; };
-		E70000012F96000100000001 /* SocialAwarenessViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000022F96000100000001 /* SocialAwarenessViewModel.swift */; };
-		E70000032F96000100000001 /* SocialAwarenessOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */; };
-		E70000052F96000100000001 /* TrustedContactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000062F96000100000001 /* TrustedContactsView.swift */; };
 		E6A188482EB918740097D0E1 /* StreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A188472EB918740097D0E1 /* StreamView.swift */; };
 		E6DA451D2E79A63100E3F688 /* MockDeviceCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DA45182E79A63100E3F688 /* MockDeviceCardView.swift */; };
 		E6DA451E2E79A63100E3F688 /* CardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DA45172E79A63100E3F688 /* CardView.swift */; };
 		E6DA451F2E79A63100E3F688 /* MockDeviceKitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DA451A2E79A63100E3F688 /* MockDeviceKitView.swift */; };
 		E6FD3BCE2EB4D53A00E7FE5D /* NonStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FD3BCD2EB4D53A00E7FE5D /* NonStreamView.swift */; };
+		E70000012F96000100000001 /* SocialAwarenessViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000022F96000100000001 /* SocialAwarenessViewModel.swift */; };
+		E70000032F96000100000001 /* SocialAwarenessOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */; };
+		E70000052F96000100000001 /* TrustedContactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000062F96000100000001 /* TrustedContactsView.swift */; };
+		FEEE00012F95000100000001 /* DeviceSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEE00002F95000100000001 /* DeviceSessionManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,7 +85,6 @@
 		3A3A3A3A3A3A3A3A3A3A3A3A /* CameraAccess.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CameraAccess.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F2D237F2E856711002D0588 /* DebugMenuViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugMenuViewModel.swift; sourceTree = "<group>"; };
 		8F8F00772E8ACB4500A4BDAF /* WearablesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WearablesViewModel.swift; sourceTree = "<group>"; };
-		FEEE00002F95000100000001 /* DeviceSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSessionManager.swift; sourceTree = "<group>"; };
 		8FD96B6F2E6F0A9800F56AB1 /* StreamSessionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSessionViewModel.swift; sourceTree = "<group>"; };
 		8FD96B722E6F0A9800F56AB1 /* HomeScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreenView.swift; sourceTree = "<group>"; };
 		8FD96B742E6F0A9800F56AB1 /* PhotoPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPreviewView.swift; sourceTree = "<group>"; };
@@ -100,14 +108,15 @@
 		E66CC01E2F95000200000001 /* plant_capture.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = plant_capture.jpg; sourceTree = "<group>"; };
 		E66D30232E7DA71900470B48 /* MockDeviceKitButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDeviceKitButton.swift; sourceTree = "<group>"; };
 		E699CC952E8150670052C240 /* CameraAccessTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CameraAccessTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		E70000022F96000100000001 /* SocialAwarenessViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessViewModel.swift; sourceTree = "<group>"; };
-		E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessOverlayView.swift; sourceTree = "<group>"; };
-		E70000062F96000100000001 /* TrustedContactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedContactsView.swift; sourceTree = "<group>"; };
 		E6A188472EB918740097D0E1 /* StreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamView.swift; sourceTree = "<group>"; };
 		E6DA45172E79A63100E3F688 /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardView.swift; sourceTree = "<group>"; };
 		E6DA45182E79A63100E3F688 /* MockDeviceCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDeviceCardView.swift; sourceTree = "<group>"; };
 		E6DA451A2E79A63100E3F688 /* MockDeviceKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDeviceKitView.swift; sourceTree = "<group>"; };
 		E6FD3BCD2EB4D53A00E7FE5D /* NonStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NonStreamView.swift; sourceTree = "<group>"; };
+		E70000022F96000100000001 /* SocialAwarenessViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessViewModel.swift; sourceTree = "<group>"; };
+		E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessOverlayView.swift; sourceTree = "<group>"; };
+		E70000062F96000100000001 /* TrustedContactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedContactsView.swift; sourceTree = "<group>"; };
+		FEEE00002F95000100000001 /* DeviceSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSessionManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -123,6 +132,15 @@
 				8FD96B952E6F0F7D00F56AB1 /* MWDATCore in Frameworks */,
 				8FD96B952E6F0F7D00F56AB2 /* MWDATCamera in Frameworks */,
 				8FD96B952E6F0F7D00F56AB3 /* MWDATMockDevice in Frameworks */,
+				E71000012F97000100000001 /* MLX in Frameworks */,
+				E71000032F97000100000001 /* MLXNN in Frameworks */,
+				E71000052F97000100000001 /* MLXRandom in Frameworks */,
+				E71000072F97000100000001 /* MLXFast in Frameworks */,
+				E71000092F97000100000001 /* MLXLLM in Frameworks */,
+				E710000B2F97000100000001 /* MLXLMCommon in Frameworks */,
+				E710000D2F97000100000001 /* MLXHuggingFace in Frameworks */,
+				E710000F2F97000100000001 /* HuggingFace in Frameworks */,
+				E71000112F97000100000001 /* Tokenizers in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,6 +286,20 @@
 			dependencies = (
 			);
 			name = CameraAccess;
+			packageProductDependencies = (
+				8FD96B942E6F0F7D00F56AB1 /* MWDATCore */,
+				8FD96B942E6F0F7D00F56AB2 /* MWDATCamera */,
+				8FD96B942E6F0F7D00F56AB3 /* MWDATMockDevice */,
+				E71000002F97000100000001 /* MLX */,
+				E71000022F97000100000001 /* MLXNN */,
+				E71000042F97000100000001 /* MLXRandom */,
+				E71000062F97000100000001 /* MLXFast */,
+				E71000082F97000100000001 /* MLXLLM */,
+				E710000A2F97000100000001 /* MLXLMCommon */,
+				E710000C2F97000100000001 /* MLXHuggingFace */,
+				E710000E2F97000100000001 /* HuggingFace */,
+				E71000102F97000100000001 /* Tokenizers */,
+			);
 			productName = CameraAccess;
 			productReference = 3A3A3A3A3A3A3A3A3A3A3A3A /* CameraAccess.app */;
 			productType = "com.apple.product-type.application";
@@ -323,8 +355,9 @@
 		CCCCCCCCCCCCCCCCCCCCCC /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
+				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 2620;
-				LastUpgradeCheck = 1250;
+				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					8A8A8A8A8A8A8A8A8A8A8A8A = {
 						CreatedOnToolsVersion = 12.5;
@@ -350,6 +383,10 @@
 			mainGroup = 5A5A5A5A5A5A5A5A5A5A5A5A;
 			packageReferences = (
 				95F7F3332DEF0D91006D1C1A /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
+				E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
+				E71000132F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				E71000142F97000100000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
+				E71000152F97000100000001 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 			);
 			productRefGroup = 7A7A7A7A7A7A7A7A7A7A7A7A /* Products */;
 			projectDirPath = "";
@@ -627,6 +664,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -679,6 +717,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -689,6 +728,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -734,6 +774,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -791,6 +832,38 @@
 				version = 0.6.0;
 			};
 		};
+		E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.31.1;
+			};
+		};
+		E71000132F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.31.3;
+			};
+		};
+		E71000142F97000100000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-huggingface";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+		E71000152F97000100000001 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-transformers";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -808,6 +881,51 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 95F7F3332DEF0D91006D1C1A /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
 			productName = MWDATMockDevice;
+		};
+		E71000002F97000100000001 /* MLX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLX;
+		};
+		E71000022F97000100000001 /* MLXNN */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLXNN;
+		};
+		E71000042F97000100000001 /* MLXRandom */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLXRandom;
+		};
+		E71000062F97000100000001 /* MLXFast */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000122F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLXFast;
+		};
+		E71000082F97000100000001 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000132F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		E710000A2F97000100000001 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000132F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
+		E710000C2F97000100000001 /* MLXHuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000132F97000100000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXHuggingFace;
+		};
+		E710000E2F97000100000001 /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000142F97000100000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */;
+			productName = HuggingFace;
+		};
+		E71000102F97000100000001 /* Tokenizers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E71000152F97000100000001 /* XCRemoteSwiftPackageReference "swift-transformers" */;
+			productName = Tokenizers;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

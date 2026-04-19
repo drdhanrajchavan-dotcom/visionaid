@@ -48,6 +48,7 @@
 		E70000012F96000100000001 /* SocialAwarenessViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000022F96000100000001 /* SocialAwarenessViewModel.swift */; };
 		E70000032F96000100000001 /* SocialAwarenessOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */; };
 		E70000052F96000100000001 /* TrustedContactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000062F96000100000001 /* TrustedContactsView.swift */; };
+		E72000012F98000100000001 /* GemmaNarrationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E72000002F98000100000001 /* GemmaNarrationClient.swift */; };
 		FEEE00012F95000100000001 /* DeviceSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEE00002F95000100000001 /* DeviceSessionManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -116,6 +117,7 @@
 		E70000022F96000100000001 /* SocialAwarenessViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessViewModel.swift; sourceTree = "<group>"; };
 		E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessOverlayView.swift; sourceTree = "<group>"; };
 		E70000062F96000100000001 /* TrustedContactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedContactsView.swift; sourceTree = "<group>"; };
+		E72000002F98000100000001 /* GemmaNarrationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaNarrationClient.swift; sourceTree = "<group>"; };
 		FEEE00002F95000100000001 /* DeviceSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSessionManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -188,6 +190,7 @@
 				8FFD602B2E8433E20035E446 /* MockDeviceKit */,
 				8F2D237F2E856711002D0588 /* DebugMenuViewModel.swift */,
 				FEEE00002F95000100000001 /* DeviceSessionManager.swift */,
+				E72000002F98000100000001 /* GemmaNarrationClient.swift */,
 				E70000022F96000100000001 /* SocialAwarenessViewModel.swift */,
 				8FD96B6F2E6F0A9800F56AB1 /* StreamSessionViewModel.swift */,
 				8F8F00772E8ACB4500A4BDAF /* WearablesViewModel.swift */,
@@ -435,6 +438,7 @@
 				8FD96B7F2E6F0A9800F56AB1 /* CameraAccessApp.swift in Sources */,
 				8FD96B812E6F0A9800F56AB1 /* HomeScreenView.swift in Sources */,
 				8F2D23802E856711002D0588 /* DebugMenuViewModel.swift in Sources */,
+				E72000012F98000100000001 /* GemmaNarrationClient.swift in Sources */,
 				FEEE00012F95000100000001 /* DeviceSessionManager.swift in Sources */,
 				8FFD60542E849D0D0035E446 /* RegistrationView.swift in Sources */,
 				8FFD60342E8434070035E446 /* MediaPickerView.swift in Sources */,

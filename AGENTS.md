@@ -7,6 +7,8 @@
 
 This repo starts from Meta's official `CameraAccess` sample and pins `meta-wearables-dat-ios` to `0.6.0`. Prefer the current 0.6 sample flow in `CameraAccess/ViewModels/DeviceSessionManager.swift` and `CameraAccess/ViewModels/StreamSessionViewModel.swift`: create/start a `DeviceSession`, then call `deviceSession.addStream(config:)` to attach camera streaming. Some bundled guide snippets still show the older direct `StreamSession(streamSessionConfig:deviceSelector:)` pattern.
 
+The current product layer in this repo is VisionAid: an accessibility prototype with Apple Vision scene extraction, on-device Gemma narration on iPhone, and LM Studio retained for local debug flows.
+
 ## Code style
 
 

@@ -14,6 +14,7 @@ import XCTest
 
 @testable import CameraAccess
 
+// Integration coverage for the current VisionAid streaming and capture flow.
 class ViewModelIntegrationTests: XCTestCase {
 
   private var mockDevice: MockRaybanMeta?

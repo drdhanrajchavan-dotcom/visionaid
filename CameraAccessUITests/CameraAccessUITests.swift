@@ -8,6 +8,7 @@
 
 import XCTest
 
+// UI coverage for the current VisionAid awareness experience.
 final class CameraAccessUITests: XCTestCase {
 
   private let app = XCUIApplication()

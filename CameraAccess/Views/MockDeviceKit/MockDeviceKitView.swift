@@ -23,66 +23,64 @@ struct MockDeviceKitView: View {
   @ObservedObject var viewModel: ViewModel
 
   var body: some View {
-    NavigationView {
-      ScrollView {
-        VStack(spacing: 12) {
-          CardView {
-            VStack(spacing: 6) {
-              HStack {
-                Text("Mock Device Kit")
-                  .font(.headline)
-                  .fontWeight(.bold)
-                  .foregroundColor(.primary)
-                Spacer()
-
-                if viewModel.isEnabled {
-                  Text("\(viewModel.cardViewModels.count) device(s) paired")
-                    .font(.subheadline)
-                    .foregroundColor(.green)
-                }
-              }
-
-              Text("This screen handles simulating devices, mocking capabilities, and states")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-              Divider()
+    ScrollView {
+      VStack(spacing: 12) {
+        CardView {
+          VStack(spacing: 6) {
+            HStack {
+              Text("Mock Device Kit")
+                .font(.headline)
+                .fontWeight(.bold)
+                .foregroundColor(.primary)
+              Spacer()
 
               if viewModel.isEnabled {
-                MockDeviceKitButton("Disable MockDeviceKit", style: .destructive) {
-                  viewModel.disable()
-                }
-
-                MockDeviceKitButton("Pair RayBan Meta", disabled: viewModel.cardViewModels.count >= 3) {
-                  viewModel.pairRaybanMeta()
-                }
-              } else {
-                MockDeviceKitButton("Enable MockDeviceKit") {
-                  viewModel.enable()
-                }
+                Text("\(viewModel.cardViewModels.count) device(s) paired")
+                  .font(.subheadline)
+                  .foregroundColor(.green)
               }
             }
-            .padding(12)
-          }
 
-          if viewModel.isEnabled {
-            ForEach(viewModel.cardViewModels, id: \.id) { cardViewModel in
-              MockDeviceCardView(
-                viewModel: cardViewModel,
-                onUnpairDevice: {
-                  viewModel.unpairDevice(cardViewModel.device)
-                }
-              )
+            Text("This screen handles simulating devices, mocking capabilities, and states")
+              .font(.caption)
+              .foregroundColor(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider()
+
+            if viewModel.isEnabled {
+              MockDeviceKitButton("Disable MockDeviceKit", style: .destructive) {
+                viewModel.disable()
+              }
+
+              MockDeviceKitButton("Pair RayBan Meta", disabled: viewModel.cardViewModels.count >= 3) {
+                viewModel.pairRaybanMeta()
+              }
+            } else {
+              MockDeviceKitButton("Enable MockDeviceKit") {
+                viewModel.enable()
+              }
             }
           }
-
-          Spacer()
+          .padding(12)
         }
-        .padding()
+
+        if viewModel.isEnabled {
+          ForEach(viewModel.cardViewModels, id: \.id) { cardViewModel in
+            MockDeviceCardView(
+              viewModel: cardViewModel,
+              onUnpairDevice: {
+                viewModel.unpairDevice(cardViewModel.device)
+              }
+            )
+          }
+        }
+
+        Spacer()
       }
-      .background(Color(.systemGroupedBackground))
+      .padding()
     }
+    .background(Color(.systemGroupedBackground))
   }
 }
 

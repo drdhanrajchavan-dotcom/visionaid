@@ -15,7 +15,6 @@
 // of DAT SDK integration including device registration, permissions, and media streaming.
 //
 
-import AVFoundation
 import Foundation
 import MWDATCore
 import SwiftUI
@@ -98,7 +97,7 @@ struct CameraAccessApp: App {
         }
         #if DEBUG
       .sheet(isPresented: $debugMenuViewModel.showDebugMenu) {
-        MockDeviceKitView(viewModel: debugMenuViewModel.mockDeviceKitViewModel)
+        DebugMenuSheetView(debugMenuViewModel: debugMenuViewModel)
       }
       .overlay {
         DebugMenuView(debugMenuViewModel: debugMenuViewModel)
@@ -134,11 +133,9 @@ struct CameraAccessApp: App {
     device.unfold()
     device.don()
 
-    Task {
-      let granted = await AVCaptureDevice.requestAccess(for: .video)
-      guard granted else { return }
-      await cameraKit.setCameraFeed(cameraFacing: .front)
-    }
+    // Keep the file-backed mock feed as the simulator default. The SDK's
+    // cameraFacing feed uses the iOS capture backend, which can fail in
+    // Simulator and leave the stream unable to start.
   }
   #endif
 }

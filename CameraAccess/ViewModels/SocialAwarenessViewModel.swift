@@ -124,6 +124,50 @@ protocol SceneUnderstandingClient {
   func analyze(_ input: SceneUnderstandingInput) async -> AwarenessMessage
 }
 
+enum NarrationBackend: String, CaseIterable, Identifiable {
+  case gemma
+  case lmStudio
+  case demo
+
+  var id: String { rawValue }
+
+  var title: String {
+    switch self {
+    case .gemma:
+      return "Gemma"
+    case .lmStudio:
+      return "LM Studio"
+    case .demo:
+      return "Demo"
+    }
+  }
+}
+
+#if DEBUG
+@MainActor
+final class DebugNarrationSettings: ObservableObject {
+  static let shared = DebugNarrationSettings()
+
+  @Published var selectedBackend: NarrationBackend {
+    didSet {
+      UserDefaults.standard.set(selectedBackend.rawValue, forKey: storageKey)
+    }
+  }
+
+  private let storageKey = "debug_narration_backend"
+
+  private init() {
+    if let rawValue = UserDefaults.standard.string(forKey: storageKey),
+      let backend = NarrationBackend(rawValue: rawValue)
+    {
+      self.selectedBackend = backend
+    } else {
+      self.selectedBackend = .gemma
+    }
+  }
+}
+#endif
+
 enum SocialAwarenessPrompt {
   static let system = """
   You are an accessibility layer for visually impaired people in social spaces.
@@ -456,7 +500,11 @@ final class SocialAwarenessViewModel: ObservableObject {
 
   let contactStore = TrustedContactStore()
 
-  private let sceneClient: SceneUnderstandingClient
+  private let sceneClientOverride: SceneUnderstandingClient?
+  private let demoSceneClient = DemoSceneUnderstandingClient()
+  private let gemmaNarrationClient = GemmaNarrationClient()
+  private let lmStudioSceneClient: LMStudioSceneUnderstandingClient
+  private let visionObservationExtractor = VisionObservationExtractor()
   private let speaker = AwarenessSpeaker()
   private let speechQuery = SpeechQueryController()
   private let pauseMonitor = ConversationPauseMonitor()
@@ -468,7 +516,8 @@ final class SocialAwarenessViewModel: ObservableObject {
 
   init(sceneClient: SceneUnderstandingClient? = nil) {
     let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
-    self.sceneClient = sceneClient ?? (isUITesting ? DemoSceneUnderstandingClient() : LMStudioSceneUnderstandingClient())
+    self.sceneClientOverride = sceneClient
+    self.lmStudioSceneClient = LMStudioSceneUnderstandingClient(fallback: demoSceneClient)
     self.currentMessage = AwarenessMessage(
       priority: .system,
       text: "Ready. Start awareness when you want quiet scene context.",
@@ -617,7 +666,7 @@ final class SocialAwarenessViewModel: ObservableObject {
     )
 
     guard input.frame != nil else { return }
-    let message = await sceneClient.analyze(input)
+    let message = await analyze(input)
     enqueue(message)
   }
 
@@ -632,9 +681,74 @@ final class SocialAwarenessViewModel: ObservableObject {
         trustedContacts: self.contactStore.contacts,
         prompt: SocialAwarenessPrompt.system
       )
-      let message = await self.sceneClient.analyze(input)
+      let message = await self.analyze(input)
       self.enqueue(message)
     }
+  }
+
+  private func analyze(_ input: SceneUnderstandingInput) async -> AwarenessMessage {
+    if let sceneClientOverride {
+      return await sceneClientOverride.analyze(input)
+    }
+
+    switch selectedNarrationBackend {
+    case .demo:
+      return await demoSceneClient.analyze(input)
+    case .lmStudio:
+      return await lmStudioSceneClient.analyze(input)
+    case .gemma:
+      return await analyzeWithGemma(input)
+    }
+  }
+
+  private func analyzeWithGemma(_ input: SceneUnderstandingInput) async -> AwarenessMessage {
+    guard let image = input.highResolutionFrame ?? input.frame else {
+      return await demoSceneClient.analyze(input)
+    }
+
+    let observations = await visionObservationExtractor.serializeObservations(
+      from: image,
+      question: input.question,
+      trustedContacts: input.trustedContacts
+    )
+
+    do {
+      let narration = try await gemmaNarrationClient.narrate(observations: observations)
+      return AwarenessMessage(
+        priority: input.question == nil ? inferredPriority(for: narration) : .answer,
+        text: narration,
+        createdAt: Date()
+      )
+    } catch {
+      print("[SocialAwarenessViewModel] Gemma narration failed, falling back to LM Studio: \(error.localizedDescription)")
+      return await lmStudioSceneClient.analyze(input)
+    }
+  }
+
+  private var selectedNarrationBackend: NarrationBackend {
+    if isUITesting {
+      return .demo
+    }
+
+    #if DEBUG
+    return DebugNarrationSettings.shared.selectedBackend
+    #else
+    return .gemma
+    #endif
+  }
+
+  private func inferredPriority(for content: String) -> AwarenessPriority {
+    let lowercased = content.lowercased()
+    if lowercased.contains("obstacle")
+      || lowercased.contains("stairs")
+      || lowercased.contains("step")
+      || lowercased.contains("hazard")
+      || lowercased.contains("careful")
+      || lowercased.contains("warning")
+    {
+      return .safety
+    }
+    return .social
   }
 
   private func enqueue(_ message: AwarenessMessage) {

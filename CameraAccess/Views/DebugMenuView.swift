@@ -43,4 +43,49 @@ struct DebugMenuView: View {
   }
 }
 
+struct DebugMenuSheetView: View {
+  @ObservedObject var debugMenuViewModel: DebugMenuViewModel
+
+  var body: some View {
+    NavigationView {
+      ScrollView {
+        VStack(spacing: 12) {
+          CardView {
+            VStack(alignment: .leading, spacing: 10) {
+              Text("Narration Backend")
+                .font(.headline)
+                .fontWeight(.bold)
+
+              Text("Choose which scene narration path the social-awareness layer uses during development.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+              Picker("Narration Backend", selection: $debugMenuViewModel.narrationBackend) {
+                ForEach(NarrationBackend.allCases) { backend in
+                  Text(backend.title).tag(backend)
+                }
+              }
+              .pickerStyle(.segmented)
+            }
+            .padding(12)
+          }
+
+          MockDeviceKitView(viewModel: debugMenuViewModel.mockDeviceKitViewModel)
+            .frame(minHeight: 480)
+        }
+        .padding()
+      }
+      .background(Color(.systemGroupedBackground))
+      .navigationTitle("Debug Menu")
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Done") {
+            debugMenuViewModel.showDebugMenu = false
+          }
+        }
+      }
+    }
+  }
+}
+
 #endif

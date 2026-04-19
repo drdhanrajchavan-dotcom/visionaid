@@ -24,9 +24,18 @@ import SwiftUI
 class DebugMenuViewModel: ObservableObject {
   @Published public var showDebugMenu: Bool
   @Published public var mockDeviceKitViewModel: MockDeviceKitView.ViewModel
+  @Published public var narrationBackend: NarrationBackend {
+    didSet {
+      narrationSettings.selectedBackend = narrationBackend
+    }
+  }
+
+  private let narrationSettings: DebugNarrationSettings
 
   init(mockDeviceKit: MockDeviceKitInterface) {
+    self.narrationSettings = .shared
     self.mockDeviceKitViewModel = MockDeviceKitView.ViewModel(mockDeviceKit: mockDeviceKit)
+    self.narrationBackend = narrationSettings.selectedBackend
     self.showDebugMenu = false
   }
 }

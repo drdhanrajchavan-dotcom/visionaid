@@ -49,6 +49,7 @@
 		E70000032F96000100000001 /* SocialAwarenessOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */; };
 		E70000052F96000100000001 /* TrustedContactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70000062F96000100000001 /* TrustedContactsView.swift */; };
 		E72000012F98000100000001 /* GemmaNarrationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E72000002F98000100000001 /* GemmaNarrationClient.swift */; };
+		E72000032F98000100000001 /* VisionObservationExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E72000022F98000100000001 /* VisionObservationExtractor.swift */; };
 		FEEE00012F95000100000001 /* DeviceSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEE00002F95000100000001 /* DeviceSessionManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -118,6 +119,7 @@
 		E70000042F96000100000001 /* SocialAwarenessOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAwarenessOverlayView.swift; sourceTree = "<group>"; };
 		E70000062F96000100000001 /* TrustedContactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedContactsView.swift; sourceTree = "<group>"; };
 		E72000002F98000100000001 /* GemmaNarrationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaNarrationClient.swift; sourceTree = "<group>"; };
+		E72000022F98000100000001 /* VisionObservationExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionObservationExtractor.swift; sourceTree = "<group>"; };
 		FEEE00002F95000100000001 /* DeviceSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSessionManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -193,6 +195,7 @@
 				E72000002F98000100000001 /* GemmaNarrationClient.swift */,
 				E70000022F96000100000001 /* SocialAwarenessViewModel.swift */,
 				8FD96B6F2E6F0A9800F56AB1 /* StreamSessionViewModel.swift */,
+				E72000022F98000100000001 /* VisionObservationExtractor.swift */,
 				8F8F00772E8ACB4500A4BDAF /* WearablesViewModel.swift */,
 			);
 			path = ViewModels;
@@ -458,6 +461,7 @@
 				E70000052F96000100000001 /* TrustedContactsView.swift in Sources */,
 				E66D30242E7DA71900470B48 /* MockDeviceKitButton.swift in Sources */,
 				8F8F00782E8ACB4600A4BDAF /* WearablesViewModel.swift in Sources */,
+				E72000032F98000100000001 /* VisionObservationExtractor.swift in Sources */,
 				E6A188482EB918740097D0E1 /* StreamView.swift in Sources */,
 				8FFD5FF52E8422580035E446 /* CircleButton.swift in Sources */,
 				8FFD5FF62E8422580035E446 /* CustomButton.swift in Sources */,

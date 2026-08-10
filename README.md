@@ -1,120 +1,83 @@
 # VisionAid
 
-VisionAid is an accessibility product prototype built on Meta Ray-Ban glasses and the Meta Wearables Device Access Toolkit (DAT). It gives blind and low-vision users spoken scene awareness, sign reading, and hands-free environmental guidance through an iPhone companion app.
+An open reference implementation of an **on-device scene narration pipeline** for iOS, built on Meta Ray-Ban glasses via the [Meta Wearables Device Access Toolkit](https://github.com/facebook/meta-wearables-dat-ios) (DAT).
 
-This repo is optimized for a revenue-track hackathon story: the product is not just a technical demo, it is a paid-accessibility service concept for schools, clinics, disability organizations, employers, and families who want to sponsor safer independent navigation for blind users.
+VisionAid streams camera frames from the glasses, extracts structured observations with Apple Vision, converts them into short spoken descriptions using a quantized language model running locally on the iPhone, and speaks them aloud. No frame ever leaves the device.
 
-## Revenue Track Positioning
+The intended users are blind and low-vision people who want ambient context about their surroundings — what's in the room, what a sign says, whether someone is nearby.
 
-VisionAid is positioned as a sponsor-backed accessibility product.
+> [!IMPORTANT]
+> **This is not a mobility aid and not a safety device.** VisionAid provides supplementary context only. It must not be relied on for obstacle avoidance, street crossing, hazard detection, or any decision where an error could cause injury. It is not a substitute for a white cane, a guide dog, or orientation-and-mobility training. The narration model is small, quantized, and will confidently describe things that are not there. See [Limitations](#limitations).
 
-Potential customers and buyers:
-- Families sponsoring access for a blind family member
-- Schools and universities supporting visually impaired students
-- Employers funding workplace accessibility tools
-- Clinics, rehabilitation programs, and nonprofits distributing assistive access
+> [!NOTE]
+> **Status: early prototype.** The DAT SDK is in developer preview. This project has not yet been tested with blind or low-vision users, has no evaluation harness, and has known gaps listed in [Roadmap](#roadmap). Treat it as a working architectural reference, not a shippable product.
 
-Why this can be monetized:
-- It reduces friction versus custom hardware by using consumer smart glasses plus iPhone
-- It turns raw camera input into spoken context with low interaction cost
-- It can be sold as sponsored access, organizational licensing, or device-plus-service bundles
+---
 
-Landing-page CTA for this project:
-- “Sponsor access for a blind user”
+## Why this exists
 
-## What Was Done Yesterday
+The DAT SDK gives developers camera access on Meta's AI glasses, but wiring a complete assistive pipeline on top of it involves several decisions that aren't obvious from the SDK surface alone:
 
-Yesterday’s work was setup only, done through Claude:
-- copied in Meta’s official `CameraAccess` sample as the starting point
-- configured the Meta DAT SDK in Xcode
-- pinned `meta-wearables-dat-ios` to `0.6.0`
-- fixed signing and local project setup so the sample could build and run
-- added the initial repository structure and agent guidance files
+- how to get from raw frames to something a language model can usefully describe, without shipping every frame to a server
+- how to run a language model on-device on iPhone with acceptable latency
+- how to develop and demo any of this without owning a pair of glasses
 
-Yesterday did not include the VisionAid product layer itself.
+VisionAid is a worked answer to all three, published so the next person building assistive tech on DAT doesn't have to rediscover it. The simulator path in particular — MockDeviceKit plus a Mac webcam bridge — removes the hardware requirement for day-to-day development, which is useful to anyone building on DAT, assistive or otherwise.
 
-## What Was Built Today
+## Architecture
 
-Today’s work turned the starter app into a product prototype:
-- social-awareness experience for blind and low-vision users
-- live spoken narration from camera input
-- Apple Vision observation extraction before narration
-- on-device Gemma 3 narration path for iPhone using MLX Swift
-- LM Studio local-model path retained for laptop and local debugging
-- debug toggle to switch between `Gemma`, `LM Studio`, and `Demo`
-- automatic fallback from Gemma to LM Studio when Gemma fails
-- voice query support with Speech recognition
-- spoken answers with `AVSpeechSynthesizer`
-- trusted contacts flow for consent-based contact awareness
-- simulator demo loop using MockDeviceKit plus a Mac webcam bridge
+```
+Meta Ray-Ban glasses
+        │  (DAT camera stream)
+        ▼
+  Apple Vision  ──►  structured observations
+        │             (objects, text, faces, layout)
+        ▼
+Narration backend  ──►  1–2 sentence description
+        │             Gemma 3 1B (MLX Swift, on-device)
+        │             LM Studio (local dev only)
+        ▼
+AVSpeechSynthesizer  ──►  spoken output
+```
 
-## Current Product Architecture
+Two narration backends exist deliberately:
 
-The app has two narration paths on purpose:
+| Backend | Runs on | Purpose |
+| --- | --- | --- |
+| **Gemma 3 via MLX Swift** | iPhone, on-device | The real path. `LLMRegistry.gemma3_1B_qat_4bit`. No network required once the model is cached. |
+| **LM Studio** | Mac, `127.0.0.1:1234` | Local development and simulator work only. Not a shipping path. |
 
-1. `Gemma` via MLX Swift
-: Intended for physical iPhone use. This is the on-device path.
+The app falls back from Gemma to LM Studio automatically when Gemma fails to load, and a debug toggle switches between Gemma, LM Studio, and a canned Demo mode.
 
-2. `LM Studio`
-: Intended for local development and laptop-based testing. This path talks to a local model server on the Mac.
+**Why on-device matters here:** the camera feed of a blind user's home, workplace, and daily movements is about as sensitive as personal data gets. Keeping inference local is a design constraint, not an optimisation.
 
-Both paths remain in the codebase.
+## Features
 
-Current narration stack:
-- Meta DAT handles glasses connection and camera streaming
-- Apple Vision extracts structured observations from frames
-- A narration backend converts those observations into 1-2 sentence spoken guidance
-- TTS reads the result aloud to the user
+- Continuous scene narration from the glasses camera
+- Sign and text reading from observed frames
+- Voice queries about the current scene (Speech framework → narration backend → TTS)
+- Trusted-contacts model for consent-based recognition of known people
+- Quiet-moment heuristics so narration doesn't talk over conversation
 
-## Demo Modes
+## Requirements
 
-### Physical iPhone
+- Xcode 26 or later, iOS 26 SDK
+- An Apple Developer account for signing
+- For the hardware path: Meta Ray-Ban glasses, the Meta AI app, Developer Mode enabled, and a registered organisation in the [Wearables Developer Center](https://wearables.developer.meta.com/)
+- For the simulator path: a Mac with a webcam. No glasses needed.
+- `meta-wearables-dat-ios` is pinned to 0.6.0 via SPM
 
-Use this mode for the real product story:
-- Meta Ray-Ban glasses stream through DAT
-- iPhone runs Gemma locally through MLX Swift
-- narration happens on device
-- no internet is required for narration once the model is available locally
-
-### Simulator and Laptop Demo
-
-Use this mode for local development and screen-recorded demos:
-- MockDeviceKit stands in for glasses transport
-- bundled mock video keeps DAT transport stable in simulator
-- Mac webcam bridge feeds live laptop-camera frames into the awareness UI
-- LM Studio can be used as the local narration backend on the Mac
-
-## Key Features
-
-- scene narration for navigation and context
-- sign and text reading from observed frames
-- safety-oriented spoken guidance
-- voice questions about the current scene
-- trusted contacts awareness model
-- quiet-moment speaking behavior to avoid interrupting conversation
-
-## Local Development Setup
-
-### 1. Open the project
+## Getting started
 
 ```bash
+git clone https://github.com/drdhanrajchavan-dotcom/visionaid.git
+cd visionaid
 open CameraAccess.xcodeproj
 ```
 
-### 2. Configure signing
+In Xcode, select the `CameraAccess` target, choose your development team, and replace the bundle identifier with one you own.
 
-In Xcode:
-1. select the `CameraAccess` target
-2. choose your Apple development team
-3. replace the default bundle identifier with one you own
-
-### 3. Meta DAT prerequisites
-
-- install the Meta AI app on the phone
-- pair the Meta Ray-Ban glasses
-- enable Developer Mode in the Meta AI app
-
-### 4. Build
+### Build
 
 ```bash
 xcodebuild build \
@@ -124,73 +87,21 @@ xcodebuild build \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1'
 ```
 
-`-skipMacroValidation` is needed on the CLI because the MLX Hugging Face integration uses Swift macros.
+`-skipMacroValidation` is required on the command line because the MLX Hugging Face integration uses Swift macros.
 
-## Simulator Workflow
+### Simulator development (no glasses required)
 
-For simulator development:
-- MockDeviceKit provides the simulated glasses device
-- DAT transport uses bundled mock media for stability
-- the Mac webcam bridge provides live laptop camera frames to the awareness layer
-
-Start the webcam bridge before running the simulator demo:
+Start the webcam bridge first:
 
 ```bash
 ./scripts/start-mac-webcam-bridge.sh
 ```
 
-Bridge endpoints:
+It serves frames at `http://127.0.0.1:8765/frame.jpg` with a health check at `/health`. Run the app in the simulator; MockDeviceKit stands in for the glasses transport, bundled mock media keeps the DAT session stable, and the overlay indicates when live Mac camera frames are in use.
 
-```text
-http://127.0.0.1:8765/frame.jpg
-http://127.0.0.1:8765/health
-```
+MLX/Metal is not reliable under the iOS simulator, so on-device narration must be validated on physical hardware. Use LM Studio as the narration backend for simulator work.
 
-When active, the simulator overlay shows that the Mac laptop camera is being used.
-
-## Narration Backends
-
-### On-device Gemma
-
-The app includes `GemmaNarrationClient` for on-device narration on iPhone.
-
-Current model path in code:
-- `LLMRegistry.gemma3_1B_qat_4bit`
-
-Notes:
-- model download/load state is visible in the app
-- there is a debug preload control so the model can be warmed before a demo
-- the simulator is not a reliable proof target for MLX on this machine because MLX/Metal crashes during simulator runtime
-- physical iPhone validation is the correct path for on-device proof
-
-### LM Studio
-
-LM Studio remains in the app for local testing.
-
-Default local endpoint:
-
-```text
-http://127.0.0.1:1234/v1/chat/completions
-```
-
-Use LM Studio when:
-- developing locally on the Mac
-- running simulator demos
-- debugging scene understanding without relying on the iPhone MLX path
-
-## Verification
-
-Build:
-
-```bash
-xcodebuild build \
-  -skipMacroValidation \
-  -project CameraAccess.xcodeproj \
-  -scheme CameraAccess \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1'
-```
-
-Unit tests:
+### Tests
 
 ```bash
 xcodebuild test \
@@ -202,47 +113,58 @@ xcodebuild test \
   -only-testing:CameraAccessTests
 ```
 
-UI tests:
+Swap `-only-testing:CameraAccessUITests` for the UI suite.
 
-```bash
-xcodebuild test \
-  -skipMacroValidation \
-  -project CameraAccess.xcodeproj \
-  -scheme CameraAccess \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1' \
-  -parallel-testing-enabled NO \
-  -only-testing:CameraAccessUITests
-```
+## Project layout
 
-## Important Files
+| Path | Responsibility |
+| --- | --- |
+| `CameraAccess/CameraAccessApp.swift` | App launch, SDK setup |
+| `CameraAccess/ViewModels/WearablesViewModel.swift` | Registration and device state |
+| `CameraAccess/ViewModels/DeviceSessionManager.swift` | DAT device-session lifecycle |
+| `CameraAccess/ViewModels/StreamSessionViewModel.swift` | Streaming and photo capture |
+| `CameraAccess/ViewModels/SocialAwarenessViewModel.swift` | Narration orchestration, voice queries, TTS |
+| `CameraAccess/ViewModels/GemmaNarrationClient.swift` | On-device Gemma narration |
+| `CameraAccess/ViewModels/VisionObservationExtractor.swift` | Apple Vision observation extraction |
+| `CameraAccess/Views/SocialAwarenessOverlayView.swift` | Live awareness UI |
+| `Tools/MacWebcamBridge/` | Simulator webcam bridge |
+| `scripts/start-mac-webcam-bridge.sh` | Bridge launcher |
+| `AGENTS.md` | Repository coding guidance for AI agents |
 
-- `CameraAccess/CameraAccessApp.swift`: app launch and SDK setup
-- `CameraAccess/ViewModels/WearablesViewModel.swift`: registration and device state
-- `CameraAccess/ViewModels/DeviceSessionManager.swift`: DAT device-session lifecycle
-- `CameraAccess/ViewModels/StreamSessionViewModel.swift`: streaming and photo capture
-- `CameraAccess/ViewModels/SocialAwarenessViewModel.swift`: narration orchestration, voice queries, TTS
-- `CameraAccess/ViewModels/GemmaNarrationClient.swift`: on-device Gemma narration
-- `CameraAccess/ViewModels/VisionObservationExtractor.swift`: Apple Vision observation extraction
-- `CameraAccess/Views/SocialAwarenessOverlayView.swift`: live awareness UI
-- `Tools/MacWebcamBridge/`: local simulator webcam bridge
-- `scripts/start-mac-webcam-bridge.sh`: bridge launcher
-- `AGENTS.md`: repository-specific coding guidance
+## Limitations
+
+Stated plainly, because understating these in an accessibility project would be harmful:
+
+- **The narration model hallucinates.** Gemma 3 1B at 4-bit will describe objects that aren't present and miss objects that are. There is currently no confidence signal exposed to the user.
+- **No evaluation.** Narration quality is unmeasured. There is no benchmark, no regression test, and no way to tell whether a change made output better or worse.
+- **Latency is uncharacterised** on physical hardware under sustained use, as is thermal and battery behaviour.
+- **Not user-tested.** No blind or low-vision user has evaluated this. Design decisions about when to speak and what to prioritise are currently guesses.
+- **Text reading inherits Apple Vision's limits** — angled, low-contrast, handwritten, and non-Latin-script text will fail at varying rates.
+- **Developer preview SDK.** DAT behaviour may change; distribution requires Meta's Integration Review.
+
+## Roadmap
+
+- [ ] On-device validation on physical iPhone + glasses, with latency and thermal measurements
+- [ ] A narration evaluation harness: held-out frames, reference descriptions, automated scoring, run on every change
+- [ ] Extract the narration layer (Vision extraction → model → speech) into a standalone, DAT-independent Swift package under an OSI licence
+- [ ] Structured user testing with blind and low-vision users through disability organisations
+- [ ] Explicit uncertainty in narration output rather than uniformly confident phrasing
+- [ ] VoiceOver audit of the companion app UI
+
+## Contributing
+
+Issues and pull requests are welcome, particularly from people with lived experience of vision loss and from developers working on DAT.
+
+Before contributing, note the licensing constraints in [LICENSE](LICENSE) and [NOTICE](NOTICE): this repository derives from Meta's `CameraAccess` sample and is **not** under an open source licence. Contributions to DAT-derived portions are governed by the Meta Wearables Developer Terms. If you want to contribute under an OSI licence, the extracted narration package (see Roadmap) is the right target once it exists.
+
+## Licence and provenance
+
+This repository is **source-available, not open source.** It began as a fork of Meta's `CameraAccess` sample from `facebook/meta-wearables-dat-ios` and is governed by the [Meta Wearables Developer Terms](https://wearables.developer.meta.com/terms). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the details and for which files are original work.
+
+VisionAid is an independent project. It is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. or its affiliates.
 
 ## References
 
-- Meta DAT SDK: https://github.com/facebook/meta-wearables-dat-ios
-- Meta developer docs: https://wearables.developer.meta.com/docs/develop/
-- Meta AI-readable docs: https://wearables.developer.meta.com/llms.txt?full=true
-
-## Current Status
-
-This repo is no longer just a Meta SDK starter.
-
-It is now a working VisionAid prototype with:
-- Meta DAT streaming
-- Apple Vision scene extraction
-- on-device Gemma path for iPhone
-- LM Studio fallback/local-debug path
-- a simulator-friendly demo loop
-
-That is the state the public repo should represent.
+- [Meta Wearables DAT for iOS](https://github.com/facebook/meta-wearables-dat-ios)
+- [Meta Wearables developer documentation](https://wearables.developer.meta.com/docs/develop/)
+- [MLX Swift](https://github.com/ml-explore/mlx-swift)
